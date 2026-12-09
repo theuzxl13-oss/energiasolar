@@ -31,7 +31,7 @@ export function Hero() {
             transition={{ duration: 0.8, delay: 0.08, ease }}
             className="text-headline mt-7 text-white"
           >
-            Especializadas em Sistemas Fotovoltaicos, CVE e Eletropostos.
+            Especializada em Sistemas Fotovoltaicos, CVE e Eletropostos.
           </motion.h1>
 
           <motion.div
