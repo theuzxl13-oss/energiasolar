@@ -15,11 +15,11 @@ export function Logo({ className }: { tone?: "dark" | "light"; className?: strin
       <Image src={emblemDark} alt="" className="h-10 w-auto light:hidden" priority sizes="48px" />
       <Image src={emblemLight} alt="" className="hidden h-10 w-auto light:block" sizes="48px" />
       <span className="text-lg tracking-[-0.02em] whitespace-nowrap text-white">
-        {/* Grafia do logotipo: "DC" em maiúsculas, "eco" em verde, demais palavras em minúsculas. */}
+        {/* Nome como está no cadastro ("DC Eco Energy"), com "Eco" em verde. */}
         {siteConfig.name.split(" ").map((word, index) => (
           <span key={`${word}-${index}`} className={word.toLowerCase() === "eco" ? "text-brand-400" : undefined}>
             {index > 0 && " "}
-            {index === 0 ? word : word.toLowerCase()}
+            {word}
           </span>
         ))}
       </span>
