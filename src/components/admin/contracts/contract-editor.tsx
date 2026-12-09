@@ -14,8 +14,7 @@ import {
   CONTRACT_STATUSES,
   CONTRACT_STATUS_LABELS,
   CONTRACT_TOKENS,
-  DEFAULT_CONTRACT_TYPES,
-  DEFAULT_OBJECTS,
+  changeContractService,
   applyQuoteToContract,
   defaultContractSections,
   emptyContract,
@@ -78,13 +77,8 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
     setContract((current) => (current ? { ...current, sections: fn(current.sections) } : current));
 
   function changeService(service: ContractService) {
-    setContract((current) => {
-      if (!current) return current;
-      // Atualiza objeto e título do documento apenas se ainda estiverem no texto padrão anterior.
-      const object = current.object === DEFAULT_OBJECTS[current.service] ? DEFAULT_OBJECTS[service] : current.object;
-      const contractType = current.contractType === DEFAULT_CONTRACT_TYPES[current.service] ? DEFAULT_CONTRACT_TYPES[service] : current.contractType;
-      return { ...current, service, object, contractType };
-    });
+    // Objeto, título do documento e cláusulas só mudam se ainda estiverem no padrão anterior.
+    setContract((current) => (current ? changeContractService(current, service) : current));
   }
 
   function importQuote(quoteId: string) {

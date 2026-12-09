@@ -7,9 +7,13 @@ import { ArrowLeft, Eye, Plus, Save, Trash2, UserRound } from "lucide-react";
 import { useQuotes } from "@/hooks/use-quotes";
 import { useDemoLeads } from "@/hooks/use-demo-leads";
 import { SERVICE_LABELS } from "@/lib/labels";
+import { SERVICE_TYPES, type ServiceType } from "@/types";
 import {
+  QUOTE_SERVICE_TEXTS,
   QUOTE_STATUSES,
   QUOTE_STATUS_LABELS,
+  applyQuoteService,
+  quoteService,
   QUOTE_UNITS,
   currencyToWords,
   emptyQuote,
@@ -93,7 +97,8 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
     setQuote((current) =>
       current
         ? {
-            ...current,
+            // O serviço pedido no lead define os textos padrão (os já editados ficam).
+            ...applyQuoteService(current, lead.service),
             leadId: lead.id,
             title: current.title || SERVICE_LABELS[lead.service],
             client: { name: lead.name, phone: lead.phone, email: lead.email, address: place, installationAddress: place },
@@ -167,6 +172,19 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                   {QUOTE_STATUSES.map((value) => (
                     <option key={value} value={value}>
                       {QUOTE_STATUS_LABELS[value]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Tipo de serviço" hint="Troca os textos padrão ainda não editados" className="sm:col-span-2 lg:col-span-4">
+                <select
+                  className={inputClass}
+                  value={quoteService(quote)}
+                  onChange={(event) => setQuote((current) => (current ? applyQuoteService(current, event.target.value as ServiceType) : current))}
+                >
+                  {SERVICE_TYPES.map((value) => (
+                    <option key={value} value={value}>
+                      {SERVICE_LABELS[value]}
                     </option>
                   ))}
                 </select>
@@ -249,20 +267,14 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
           <Panel title="Apresentação">
             <textarea className={cn(inputClass, "min-h-28")} value={quote.presentation} onChange={(event) => update({ presentation: event.target.value })} />
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <Field label="Potência do sistema">
-                <input className={inputClass} placeholder="Ex.: 6,6 kWp" value={quote.highlights.power} onChange={(event) => updateHighlights({ power: event.target.value })} />
-              </Field>
-              <Field label="Geração estimada">
-                <input
-                  className={inputClass}
-                  placeholder="Ex.: ≈ 820 kWh/mês"
-                  value={quote.highlights.generation}
-                  onChange={(event) => updateHighlights({ generation: event.target.value })}
-                />
-              </Field>
-              <Field label="Economia estimada">
-                <input className={inputClass} placeholder="Ex.: ≈ R$ 690/mês" value={quote.highlights.savings} onChange={(event) => updateHighlights({ savings: event.target.value })} />
-              </Field>
+              {(["power", "generation", "savings"] as const).map((key) => {
+                const { label, placeholder } = QUOTE_SERVICE_TEXTS[quoteService(quote)].highlights[key];
+                return (
+                  <Field key={key} label={label}>
+                    <input className={inputClass} placeholder={placeholder} value={quote.highlights[key]} onChange={(event) => updateHighlights({ [key]: event.target.value })} />
+                  </Field>
+                );
+              })}
             </div>
             <p className="mt-2 text-xs text-slate-400">Os destaques são opcionais — campos vazios não aparecem no PDF.</p>
           </Panel>

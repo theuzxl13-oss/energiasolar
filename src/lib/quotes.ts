@@ -6,6 +6,7 @@
  * visualização/PDF e, futuramente, em rotas de servidor com Supabase.
  * ============================================================================
  */
+import type { ServiceType } from "@/types";
 
 export const QUOTE_STATUSES = ["rascunho", "enviado", "aprovado", "recusado"] as const;
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
@@ -36,6 +37,8 @@ export interface Quote {
   issueDate: string;
   validUntil: string;
   status: QuoteStatus;
+  /** Tipo de serviço (define textos padrão e rótulos dos destaques). Ausente = energia solar. */
+  service?: ServiceType;
   leadId: string | null;
   client: {
     name: string;
@@ -189,17 +192,169 @@ export function currencyToWords(value: number): string {
 
 /* ------------------------------- Textos padrão ------------------------------ */
 
-export const DEFAULT_QUOTE_TEXTS = {
-  presentation:
-    "Apresentamos nossa proposta para a implantação de um sistema de energia solar fotovoltaica conectado à rede, dimensionado a partir do seu histórico de consumo. A solução inclui projeto, homologação junto à concessionária, fornecimento dos equipamentos e instalação completa.",
-  payment:
-    "50% de entrada na aprovação e 50% na conclusão, via PIX ou transferência. Consulte condições de financiamento e parcelamento no cartão.",
-  deadline: "Até 45 dias após a aprovação e a liberação do local.",
-  warranty:
-    "Módulos: 12 anos contra defeitos e 25 anos de performance (fabricante). Inversor: 10 anos (fabricante). Instalação: 12 meses.",
-  notes:
-    "Valores de geração e economia são estimativas baseadas na irradiação média da região e na tarifa vigente, podendo variar conforme clima e regras tarifárias.",
+interface ServiceQuoteTexts {
+  presentation: string;
+  payment: string;
+  deadline: string;
+  warranty: string;
+  notes: string;
+  /** Rótulos e exemplos dos 3 destaques do PDF (potência, geração, economia). */
+  highlights: Record<keyof Quote["highlights"], { label: string; placeholder: string }>;
+}
+
+const CHARGER_WARRANTY = "Carregadores: conforme o fabricante. Instalação e infraestrutura: 12 meses.";
+const COMPANY_PAYMENT =
+  "40% na aprovação, 40% na entrega dos equipamentos e 20% na conclusão, via PIX, transferência ou boleto. Faturamento para empresas sob consulta.";
+
+/**
+ * Textos padrão do orçamento por tipo de serviço (os mesmos serviços do site).
+ * Ao trocar o serviço no editor, só os textos ainda no padrão são substituídos.
+ */
+export const QUOTE_SERVICE_TEXTS: Record<ServiceType, ServiceQuoteTexts> = {
+  energia_solar: {
+    presentation:
+      "Apresentamos nossa proposta para a implantação de um sistema de energia solar fotovoltaica conectado à rede, dimensionado a partir do seu histórico de consumo. A solução inclui projeto, homologação junto à concessionária, fornecimento dos equipamentos e instalação completa.",
+    payment:
+      "50% de entrada na aprovação e 50% na conclusão, via PIX ou transferência. Consulte condições de financiamento e parcelamento no cartão.",
+    deadline: "Até 45 dias após a aprovação e a liberação do local.",
+    warranty:
+      "Módulos: 12 anos contra defeitos e 25 anos de performance (fabricante). Inversor: 10 anos (fabricante). Instalação: 12 meses.",
+    notes:
+      "Valores de geração e economia são estimativas baseadas na irradiação média da região e na tarifa vigente, podendo variar conforme clima e regras tarifárias.",
+    highlights: {
+      power: { label: "Potência do sistema", placeholder: "Ex.: 6,6 kWp" },
+      generation: { label: "Geração estimada", placeholder: "Ex.: ≈ 820 kWh/mês" },
+      savings: { label: "Economia estimada", placeholder: "Ex.: ≈ R$ 690/mês" },
+    },
+  },
+  carregador_residencial: {
+    presentation:
+      "Apresentamos nossa proposta para a instalação de um carregador veicular residencial (wallbox) na sua garagem, com circuito elétrico exclusivo e as proteções exigidas pela NBR 5410. A solução inclui visita técnica, avaliação do padrão de entrada, fornecimento dos materiais, instalação, configuração do aplicativo e teste de recarga com o seu veículo.",
+    payment: "50% de entrada na aprovação e 50% na conclusão, via PIX ou transferência. Parcelamento no cartão sob consulta.",
+    deadline: "Instalação em até 7 dias úteis após a aprovação e a visita técnica.",
+    warranty: "Carregador: conforme o fabricante. Instalação e materiais: 12 meses.",
+    notes:
+      "Considera a distância entre o quadro de distribuição e a vaga informada nos itens. Se o padrão de entrada precisar de aumento de carga junto à concessionária, o serviço é orçado à parte. Autonomia e economia são estimativas e variam conforme o veículo e a tarifa de energia.",
+    highlights: {
+      power: { label: "Potência do carregador", placeholder: "Ex.: 7,4 kW" },
+      generation: { label: "Autonomia por hora de recarga", placeholder: "Ex.: ≈ 40 km" },
+      savings: { label: "Economia estimada", placeholder: "Ex.: até 70% menos por km que gasolina" },
+    },
+  },
+  carregador_empresarial: {
+    presentation:
+      "Apresentamos nossa proposta de infraestrutura de recarga para veículos elétricos no seu estabelecimento, para colaboradores e clientes. A solução inclui estudo da carga disponível, projeto elétrico com responsável técnico, fornecimento e instalação dos carregadores e configuração da plataforma de gestão, com controle de usuários, relatórios de uso e cobrança opcional.",
+    payment: COMPANY_PAYMENT,
+    deadline: "Até 30 dias após a aprovação, conforme a disponibilidade dos equipamentos e a liberação do local.",
+    warranty: `${CHARGER_WARRANTY} Plataforma de gestão: conforme o plano contratado.`,
+    notes:
+      "Não inclui aumento de carga junto à concessionária nem obras civis não descritas nos itens. A cobrança pela recarga, quando usada, segue as regras da plataforma e a regulamentação vigente.",
+    highlights: {
+      power: { label: "Pontos de recarga", placeholder: "Ex.: 4 pontos" },
+      generation: { label: "Potência por ponto", placeholder: "Ex.: 22 kW AC" },
+      savings: { label: "Gestão", placeholder: "Ex.: controle de usuários e cobrança" },
+    },
+  },
+  condominio: {
+    presentation:
+      "Apresentamos nossa proposta de infraestrutura de recarga coletiva para o condomínio, com medição individualizada e balanceamento de carga: cada morador paga apenas pela energia que consumir. A proposta inclui estudo da carga disponível, projeto elétrico para apresentação em assembleia, infraestrutura das vagas, fornecimento e instalação dos carregadores e configuração do sistema de gestão.",
+    payment:
+      "40% na aprovação em assembleia, 40% na entrega dos equipamentos e 20% na conclusão, via boleto ou transferência em nome do condomínio.",
+    deadline: "Até 45 dias após a aprovação em assembleia e a liberação das áreas comuns.",
+    warranty: `${CHARGER_WARRANTY} Sistema de gestão e medição: conforme o plano contratado.`,
+    notes:
+      "Novos moradores podem aderir depois, aproveitando a infraestrutura já preparada. Não inclui aumento de carga junto à concessionária nem obras civis não descritas nos itens.",
+    highlights: {
+      power: { label: "Vagas atendidas", placeholder: "Ex.: 12 vagas" },
+      generation: { label: "Potência por vaga", placeholder: "Ex.: 7,4 kW" },
+      savings: { label: "Medição", placeholder: "Ex.: individual, por morador" },
+    },
+  },
+  eletroposto: {
+    presentation:
+      "Apresentamos nossa proposta para a implantação de um eletroposto, uma estação de recarga aberta ao público. A solução inclui estudo técnico do local, projeto elétrico com responsável técnico, infraestrutura (entrada de energia, cabeamento, bases e sinalização), fornecimento e instalação dos carregadores AC e DC, configuração da plataforma de gestão e cobrança e plano de manutenção.",
+    payment:
+      "30% na aprovação, 50% na entrega dos equipamentos e 20% no comissionamento, via transferência ou boleto. Condições de financiamento sob consulta.",
+    deadline: "Até 60 dias após a aprovação, conforme a disponibilidade dos equipamentos e as liberações da concessionária.",
+    warranty: `${CHARGER_WARRANTY} Manutenção: conforme o plano contratado.`,
+    notes:
+      "Pode exigir aumento de carga ou subestação, orçados à parte após a análise da concessionária. A receita depende do fluxo de veículos, da tarifa praticada e da regulamentação vigente.",
+    highlights: {
+      power: { label: "Potência instalada", placeholder: "Ex.: 60 kW DC + 2 × 22 kW AC" },
+      generation: { label: "Pontos de recarga", placeholder: "Ex.: 3 pontos" },
+      savings: { label: "Modelo de cobrança", placeholder: "Ex.: por kWh, pelo aplicativo" },
+    },
+  },
+  frota: {
+    presentation:
+      "Apresentamos nossa proposta de infraestrutura de recarga para a sua frota, dimensionada para os turnos da operação. A solução inclui estudo da rotina dos veículos, projeto elétrico, fornecimento e instalação dos carregadores AC e/ou DC, agendamento inteligente de recarga e relatórios de consumo por veículo, com infraestrutura preparada para a frota crescer.",
+    payment: COMPANY_PAYMENT,
+    deadline: "Até 45 dias após a aprovação, conforme a disponibilidade dos equipamentos e a liberação do local.",
+    warranty: `${CHARGER_WARRANTY} Plataforma de gestão: conforme o plano contratado.`,
+    notes:
+      "O tempo de recarga e o consumo dependem dos modelos de veículo e da rotina de uso. Não inclui aumento de carga junto à concessionária nem obras civis não descritas nos itens.",
+    highlights: {
+      power: { label: "Veículos atendidos", placeholder: "Ex.: 10 veículos" },
+      generation: { label: "Potência de recarga", placeholder: "Ex.: 4 × 22 kW AC" },
+      savings: { label: "Recarga por turno", placeholder: "Ex.: toda a frota durante a noite" },
+    },
+  },
+  manutencao: {
+    presentation:
+      "Apresentamos nossa proposta de manutenção para o seu sistema, com inspeção técnica, limpeza, testes e relatório das condições encontradas. O objetivo é manter o desempenho e a segurança do sistema e identificar cedo qualquer problema.",
+    payment: "Pagamento na conclusão do serviço, via PIX ou transferência. Planos de manutenção periódica com pagamento mensal sob consulta.",
+    deadline: "Atendimento agendado em até 7 dias úteis após a aprovação.",
+    warranty: "Serviços executados: 90 dias. Peças substituídas: conforme o fabricante.",
+    notes:
+      "Peças e componentes que precisarem de troca são orçados à parte, após a inspeção, e só são substituídos com a sua aprovação.",
+    highlights: {
+      power: { label: "Equipamento atendido", placeholder: "Ex.: sistema solar 8,5 kWp" },
+      generation: { label: "Periodicidade", placeholder: "Ex.: semestral" },
+      savings: { label: "Entrega", placeholder: "Ex.: relatório técnico com fotos" },
+    },
+  },
+  outro: {
+    presentation: "Apresentamos nossa proposta conforme o escopo detalhado nos itens abaixo, elaborada a partir das informações levantadas com você.",
+    payment: "50% de entrada na aprovação e 50% na conclusão, via PIX ou transferência.",
+    deadline: "Prazo combinado após a aprovação e a liberação do local.",
+    warranty: "Serviços executados: 90 dias. Equipamentos: conforme o fabricante.",
+    notes: "Valores e prazos válidos para o escopo descrito; alterações são orçadas à parte.",
+    highlights: {
+      power: { label: "Potência", placeholder: "Ex.: 10 kW" },
+      generation: { label: "Destaque", placeholder: "Opcional" },
+      savings: { label: "Benefício", placeholder: "Opcional" },
+    },
+  },
 };
+
+/** Textos padrão de energia solar (orçamentos antigos, sem serviço definido). */
+export const DEFAULT_QUOTE_TEXTS = QUOTE_SERVICE_TEXTS.energia_solar;
+
+/** Serviço do orçamento (os criados antes deste campo eram de energia solar). */
+export const quoteService = (quote: Pick<Quote, "service">): ServiceType => quote.service ?? "energia_solar";
+
+/**
+ * Troca o serviço do orçamento. Cada texto só é trocado se ainda estiver no
+ * padrão do serviço anterior (ou vazio): o que foi editado à mão fica.
+ */
+export function applyQuoteService(quote: Quote, service: ServiceType): Quote {
+  const previous = QUOTE_SERVICE_TEXTS[quoteService(quote)];
+  const next = QUOTE_SERVICE_TEXTS[service];
+  const pick = (current: string, field: "presentation" | "payment" | "deadline" | "warranty" | "notes") =>
+    !current.trim() || current === previous[field] ? next[field] : current;
+  return {
+    ...quote,
+    service,
+    presentation: pick(quote.presentation, "presentation"),
+    conditions: {
+      ...quote.conditions,
+      payment: pick(quote.conditions.payment, "payment"),
+      deadline: pick(quote.conditions.deadline, "deadline"),
+      warranty: pick(quote.conditions.warranty, "warranty"),
+      notes: pick(quote.conditions.notes, "notes"),
+    },
+  };
+}
 
 export const DEFAULT_VALIDITY_DAYS = 15;
 
@@ -215,6 +370,7 @@ export function emptyQuote(id: string, number: string): Quote {
     issueDate,
     validUntil,
     status: "rascunho",
+    service: "energia_solar",
     leadId: null,
     client: { name: "", phone: "", email: "", address: "", installationAddress: "" },
     presentation: DEFAULT_QUOTE_TEXTS.presentation,
