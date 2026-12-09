@@ -1,5 +1,5 @@
 import { siteConfig } from "@/config/site";
-import { currencyToWords, formatIsoDate, lineTotal, quoteTotals, type Quote, type QuoteItem } from "@/lib/quotes";
+import { currencyToWords, formatIsoDate, lineTotal, QUOTE_SERVICE_TEXTS, quoteService, quoteTotals, type Quote, type QuoteItem } from "@/lib/quotes";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { DOC_GREEN as GREEN, DOC_NAVY as NAVY, LetterheadPage as Page } from "../documents/letterhead-page";
 
@@ -126,11 +126,11 @@ function Conditions({ quote }: { quote: Quote }) {
 export function QuoteDocument({ quote, contactLine }: { quote: Quote; contactLine: string }) {
   const chunks = chunkItems(quote.items);
   const totalPages = chunks.length + 1; // páginas de itens + página de condições
-  const highlights: [string, string][] = [
-    ["Potência do sistema", quote.highlights.power],
-    ["Geração estimada", quote.highlights.generation],
-    ["Economia estimada", quote.highlights.savings],
-  ].filter((entry): entry is [string, string] => Boolean(entry[1]?.trim()));
+  // Rótulos dos destaques conforme o serviço (carregador, condomínio, eletroposto…).
+  const labels = QUOTE_SERVICE_TEXTS[quoteService(quote)].highlights;
+  const highlights: [string, string][] = (["power", "generation", "savings"] as const)
+    .map((key): [string, string] => [labels[key].label, quote.highlights[key]])
+    .filter((entry) => Boolean(entry[1]?.trim()));
 
   return (
     <div className="quote-document space-y-8 print:space-y-0">

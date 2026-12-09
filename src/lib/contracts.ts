@@ -13,6 +13,7 @@
 
 import { companyAddressLine, getSiteSettings } from "@/lib/site-content";
 import { currencyToWords, integerToWords, todayIso, type Quote, quoteTotals } from "@/lib/quotes";
+import type { ServiceType } from "@/types";
 import { formatCurrency, formatNumber, generateId } from "@/lib/utils";
 
 export const CONTRACT_STATUSES = ["rascunho", "aguardando_assinatura", "assinado", "em_execucao", "concluido", "cancelado"] as const;
@@ -268,11 +269,42 @@ export function scopeFromQuote(quote: Quote) {
   return items ? `${items}, e demais componentes necessários.` : "";
 }
 
-/** Preenche um contrato com os dados de um orçamento. */
+/** Modelo de contrato para cada serviço do site/orçamento. */
+export const CONTRACT_SERVICE_BY_QUOTE: Record<ServiceType, ContractService> = {
+  energia_solar: "solar",
+  carregador_residencial: "carregador",
+  carregador_empresarial: "carregador",
+  condominio: "carregador",
+  frota: "carregador",
+  eletroposto: "eletroposto",
+  manutencao: "manutencao",
+  outro: "outro",
+};
+
+const sameSections = (a: ContractSection[], b: ContractSection[]) =>
+  JSON.stringify(a.map(({ title, clauses }) => [title, clauses])) === JSON.stringify(b.map(({ title, clauses }) => [title, clauses]));
+
+/**
+ * Troca o serviço do contrato. Objeto, título do documento e cláusulas só são
+ * trocados se ainda estiverem no padrão do serviço anterior: o que foi editado fica.
+ */
+export function changeContractService(contract: Contract, service: ContractService): Contract {
+  if (contract.service === service) return contract;
+  return {
+    ...contract,
+    service,
+    object: contract.object === DEFAULT_OBJECTS[contract.service] ? DEFAULT_OBJECTS[service] : contract.object,
+    contractType: contract.contractType === DEFAULT_CONTRACT_TYPES[contract.service] ? DEFAULT_CONTRACT_TYPES[service] : contract.contractType,
+    sections: sameSections(contract.sections, defaultContractSections(contract.service)) ? defaultContractSections(service) : contract.sections,
+  };
+}
+
+/** Preenche um contrato com os dados de um orçamento (incluindo o modelo do serviço). */
 export function applyQuoteToContract(contract: Contract, quote: Quote): Contract {
   const { total } = quoteTotals(quote);
   return {
-    ...contract,
+    // Orçamentos antigos (sem serviço) não mudam o modelo escolhido no contrato.
+    ...(quote.service ? changeContractService(contract, CONTRACT_SERVICE_BY_QUOTE[quote.service]) : contract),
     quoteId: quote.id,
     title: quote.title || contract.title,
     total,
