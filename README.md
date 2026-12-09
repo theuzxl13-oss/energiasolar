@@ -283,6 +283,13 @@ O site publicado é estático e roda na Cloudflare (`wrangler.jsonc`). As rotas 
 
 A tela **Painel → Configurações** mostra o que está ativo e tem os botões de backup.
 
+**Publicação automática (Workers Builds):** cada merge na `main` gera um build na Cloudflare (Workers & Pages → dc-eco-energy → Settings → Builds), com build command `npm run build:static`, deploy command `npx wrangler deploy`, root directory `/` e prévias desligadas.
+
+Se as publicações pararem e a tela mostrar "This project is disconnected from your Git account":
+
+1. No GitHub, em `github.com/settings/installations` → **Cloudflare Workers and Pages** → **Configure**, dê acesso ao repositório `energiasolar`.
+2. Na Cloudflare, use **Disconnect** e depois **Connect** de novo com essas configurações.
+
 **Proteções:**
 
 - **Painel:** senha (12+ caracteres) e código do app (Senhas do iPhone, Google Authenticator), com 10 códigos reserva. Após 5 erros em 15 minutos, o login é bloqueado. Um código do app não serve duas vezes.
