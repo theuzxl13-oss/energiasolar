@@ -6,10 +6,10 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Eye, Plus, Save, Trash2, UserRound } from "lucide-react";
 import { useQuotes } from "@/hooks/use-quotes";
 import { useDemoLeads } from "@/hooks/use-demo-leads";
+import { useContentReady, useQuoteTexts } from "@/hooks/use-site-content";
 import { SERVICE_LABELS } from "@/lib/labels";
 import { SERVICE_TYPES, type ServiceType } from "@/types";
 import {
-  QUOTE_SERVICE_TEXTS,
   QUOTE_STATUSES,
   QUOTE_STATUS_LABELS,
   applyQuoteService,
@@ -33,6 +33,9 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
   const params = useSearchParams();
   const { quotes, ready, saveQuote, getNextNumber } = useQuotes();
   const { leads } = useDemoLeads();
+  // Textos padrão do painel (Orçamentos → Textos padrão); o orçamento novo espera eles carregarem.
+  const { texts } = useQuoteTexts();
+  const textsReady = useContentReady();
   const [quote, setQuote] = useState<Quote | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [savedAt, setSavedAt] = useState<string | null>(null);
@@ -48,8 +51,9 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
       if (found) setQuote(structuredClone(found));
       return;
     }
-    setQuote(emptyQuote(generateId("quote"), getNextNumber()));
-  }, [ready, quote, quoteId, quotes, getNextNumber]);
+    if (!textsReady) return;
+    setQuote(applyQuoteService(emptyQuote(generateId("quote"), getNextNumber()), "energia_solar", texts));
+  }, [ready, quote, quoteId, quotes, getNextNumber, textsReady, texts]);
 
   // Pré-preenche com um lead quando vier ?lead=ID.
   useEffect(() => {
@@ -98,7 +102,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
       current
         ? {
             // O serviço pedido no lead define os textos padrão (os já editados ficam).
-            ...applyQuoteService(current, lead.service),
+            ...applyQuoteService(current, lead.service, texts),
             leadId: lead.id,
             title: current.title || SERVICE_LABELS[lead.service],
             client: { name: lead.name, phone: lead.phone, email: lead.email, address: place, installationAddress: place },
@@ -180,7 +184,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                 <select
                   className={inputClass}
                   value={quoteService(quote)}
-                  onChange={(event) => setQuote((current) => (current ? applyQuoteService(current, event.target.value as ServiceType) : current))}
+                  onChange={(event) => setQuote((current) => (current ? applyQuoteService(current, event.target.value as ServiceType, texts) : current))}
                 >
                   {SERVICE_TYPES.map((value) => (
                     <option key={value} value={value}>
@@ -268,7 +272,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
             <textarea className={cn(inputClass, "min-h-28")} value={quote.presentation} onChange={(event) => update({ presentation: event.target.value })} />
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
               {(["power", "generation", "savings"] as const).map((key) => {
-                const { label, placeholder } = QUOTE_SERVICE_TEXTS[quoteService(quote)].highlights[key];
+                const { label, placeholder } = texts[quoteService(quote)].highlights[key];
                 return (
                   <Field key={key} label={label}>
                     <input className={inputClass} placeholder={placeholder} value={quote.highlights[key]} onChange={(event) => updateHighlights({ [key]: event.target.value })} />

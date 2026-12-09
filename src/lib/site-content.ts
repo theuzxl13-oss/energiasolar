@@ -19,6 +19,8 @@ export const CONTENT_KEYS = {
   projects: "content:projects",
   solutions: "content:solutions",
   faq: "content:faq",
+  /** Textos padrão dos orçamentos por serviço (só as personalizações). */
+  quoteTexts: "content:quote-texts",
 } as const;
 
 export const CONTENT_CHANGE_EVENT = "site-content-change";
