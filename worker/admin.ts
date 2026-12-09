@@ -6,7 +6,7 @@ import { requireAdmin, requireStaff } from "./auth";
 import { nowIso, type D1Database } from "./db";
 import { isObject, json, readJson, sameOrigin, str, type Env } from "./http";
 
-export const CONTENT_KEYS = ["content:site-settings", "content:projects", "content:solutions", "content:faq"];
+export const CONTENT_KEYS = ["content:site-settings", "content:projects", "content:solutions", "content:faq", "content:quote-texts"];
 const DOC_TABLES = ["quotes", "contracts"] as const;
 type DocTable = (typeof DOC_TABLES)[number];
 

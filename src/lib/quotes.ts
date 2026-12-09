@@ -192,7 +192,7 @@ export function currencyToWords(value: number): string {
 
 /* ------------------------------- Textos padrão ------------------------------ */
 
-interface ServiceQuoteTexts {
+export interface ServiceQuoteTexts {
   presentation: string;
   payment: string;
   deadline: string;
@@ -327,6 +327,47 @@ export const QUOTE_SERVICE_TEXTS: Record<ServiceType, ServiceQuoteTexts> = {
   },
 };
 
+export type QuoteTexts = Record<ServiceType, ServiceQuoteTexts>;
+
+/** Personalizações salvas pelo painel: só o que difere do texto original. */
+export type QuoteTextOverrides = Partial<Record<ServiceType, Partial<Omit<ServiceQuoteTexts, "highlights">> & { highlights?: Partial<ServiceQuoteTexts["highlights"]> }>>;
+
+export const QUOTE_TEXT_FIELDS = ["presentation", "payment", "deadline", "warranty", "notes"] as const;
+const HIGHLIGHT_KEYS = ["power", "generation", "savings"] as const;
+
+/** Textos em uso: os originais com as personalizações do painel por cima. */
+export function mergeQuoteTexts(overrides: QuoteTextOverrides | null | undefined): QuoteTexts {
+  const merged = {} as QuoteTexts;
+  for (const service of Object.keys(QUOTE_SERVICE_TEXTS) as ServiceType[]) {
+    const base = QUOTE_SERVICE_TEXTS[service];
+    const custom = overrides?.[service] ?? {};
+    const highlights = {} as ServiceQuoteTexts["highlights"];
+    for (const key of HIGHLIGHT_KEYS) highlights[key] = { ...base.highlights[key], ...custom.highlights?.[key] };
+    merged[service] = { ...base, ...pickStrings(custom), highlights };
+  }
+  return merged;
+}
+
+function pickStrings(custom: Partial<Record<string, unknown>>) {
+  const out: Partial<Record<(typeof QUOTE_TEXT_FIELDS)[number], string>> = {};
+  for (const field of QUOTE_TEXT_FIELDS) if (typeof custom[field] === "string") out[field] = custom[field] as string;
+  return out;
+}
+
+/** O que deve ser salvo para um serviço: só os campos diferentes do original (vazio = nada personalizado). */
+export function quoteTextOverride(service: ServiceType, texts: ServiceQuoteTexts) {
+  const base = QUOTE_SERVICE_TEXTS[service];
+  const out: NonNullable<QuoteTextOverrides[ServiceType]> = {};
+  for (const field of QUOTE_TEXT_FIELDS) if (texts[field] !== base[field]) out[field] = texts[field];
+  for (const key of HIGHLIGHT_KEYS) {
+    const changed: Partial<{ label: string; placeholder: string }> = {};
+    if (texts.highlights[key].label !== base.highlights[key].label) changed.label = texts.highlights[key].label;
+    if (texts.highlights[key].placeholder !== base.highlights[key].placeholder) changed.placeholder = texts.highlights[key].placeholder;
+    if (Object.keys(changed).length) (out.highlights ??= {})[key] = changed as ServiceQuoteTexts["highlights"][typeof key];
+  }
+  return out;
+}
+
 /** Textos padrão de energia solar (orçamentos antigos, sem serviço definido). */
 export const DEFAULT_QUOTE_TEXTS = QUOTE_SERVICE_TEXTS.energia_solar;
 
@@ -337,11 +378,12 @@ export const quoteService = (quote: Pick<Quote, "service">): ServiceType => quot
  * Troca o serviço do orçamento. Cada texto só é trocado se ainda estiver no
  * padrão do serviço anterior (ou vazio): o que foi editado à mão fica.
  */
-export function applyQuoteService(quote: Quote, service: ServiceType): Quote {
-  const previous = QUOTE_SERVICE_TEXTS[quoteService(quote)];
-  const next = QUOTE_SERVICE_TEXTS[service];
-  const pick = (current: string, field: "presentation" | "payment" | "deadline" | "warranty" | "notes") =>
-    !current.trim() || current === previous[field] ? next[field] : current;
+export function applyQuoteService(quote: Quote, service: ServiceType, texts: QuoteTexts = QUOTE_SERVICE_TEXTS): Quote {
+  const previous = quoteService(quote);
+  const next = texts[service];
+  // "Ainda no padrão" = igual ao texto em uso ou ao original do serviço anterior (ou vazio).
+  const pick = (current: string, field: (typeof QUOTE_TEXT_FIELDS)[number]) =>
+    !current.trim() || current === texts[previous][field] || current === QUOTE_SERVICE_TEXTS[previous][field] ? next[field] : current;
   return {
     ...quote,
     service,

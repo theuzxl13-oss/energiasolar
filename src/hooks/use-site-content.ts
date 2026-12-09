@@ -16,6 +16,8 @@ import {
   type SiteSettings,
 } from "@/lib/site-content";
 import { fetchSiteContent, hasSession, saveSiteContent, uploadProjectImages } from "@/lib/backend/site-content";
+import { mergeQuoteTexts, quoteTextOverride, type QuoteTextOverrides, type ServiceQuoteTexts } from "@/lib/quotes";
+import type { ServiceType } from "@/types";
 
 /**
  * Conteúdo editável do site.
@@ -190,4 +192,25 @@ export function useSolutions() {
 
 export function useFaq() {
   return useContentList<FaqItem>(CONTENT_KEYS.faq, defaultFaq);
+}
+
+/**
+ * Textos padrão dos orçamentos por serviço (editáveis em Orçamentos → Textos padrão).
+ * Guarda só o que difere do original; `saveService` com os textos originais desfaz a personalização.
+ */
+export function useQuoteTexts() {
+  const saved = useStoredContent<QuoteTextOverrides>(CONTENT_KEYS.quoteTexts);
+  const texts = useMemo(() => mergeQuoteTexts(saved), [saved]);
+  const saveService = useCallback(
+    (service: ServiceType, next: ServiceQuoteTexts) => {
+      const override = quoteTextOverride(service, next);
+      const all: QuoteTextOverrides = { ...saved };
+      if (Object.keys(override).length) all[service] = override;
+      else delete all[service];
+      return saveContent(CONTENT_KEYS.quoteTexts, Object.keys(all).length ? all : null);
+    },
+    [saved],
+  );
+  const customized = useCallback((service: ServiceType) => Boolean(saved?.[service]), [saved]);
+  return { texts, saveService, customized };
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Copy, Eye, FilePlus2, Pencil, Search, Trash2 } from "lucide-react";
+import { Copy, Eye, FilePlus2, FileText, Pencil, Search, Trash2 } from "lucide-react";
 import { useQuotes } from "@/hooks/use-quotes";
 import { QUOTE_STATUSES, QUOTE_STATUS_LABELS, formatIsoDate, quoteTotals, type Quote, type QuoteStatus } from "@/lib/quotes";
 import { formatCurrency, generateId } from "@/lib/utils";
@@ -50,9 +50,17 @@ export function QuotesList() {
         title="Orçamentos"
         description="Crie, edite e gere o PDF das propostas enviadas aos clientes."
         actions={
-          <Link href="/admin/orcamentos/novo" className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
-            <FilePlus2 className="size-4" aria-hidden="true" /> Novo orçamento
-          </Link>
+          <>
+            <Link
+              href="/admin/orcamentos/textos"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
+            >
+              <FileText className="size-4" aria-hidden="true" /> Textos padrão
+            </Link>
+            <Link href="/admin/orcamentos/novo" className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
+              <FilePlus2 className="size-4" aria-hidden="true" /> Novo orçamento
+            </Link>
+          </>
         }
       />
 
