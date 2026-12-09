@@ -7,6 +7,7 @@ import { useContracts } from "@/hooks/use-contracts";
 import { CONTRACT_SERVICE_LABELS, CONTRACT_STATUSES, CONTRACT_STATUS_LABELS, type Contract, type ContractStatus } from "@/lib/contracts";
 import { formatIsoDate } from "@/lib/quotes";
 import { formatCurrency, generateId } from "@/lib/utils";
+import { isBackendEnabled } from "@/lib/backend/client";
 import { AdminPageHeader, DemoNote } from "../ui";
 import { ContractStatusBadge } from "./contract-status-badge";
 
@@ -60,8 +61,8 @@ export function ContractsList() {
       />
 
       <DemoNote>
-        Modo demonstração: os contratos ficam salvos neste navegador. O modelo de cláusulas é uma base e deve ser revisado pelo jurídico da empresa antes do uso com
-        clientes.
+        {!isBackendEnabled && "Modo demonstração: os contratos ficam salvos neste navegador. "}O modelo de cláusulas é uma base e deve ser revisado pelo
+        jurídico da empresa antes do uso com clientes.
       </DemoNote>
 
       <div className="grid gap-4 sm:grid-cols-3">

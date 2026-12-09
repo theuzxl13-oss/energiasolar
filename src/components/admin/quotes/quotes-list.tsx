@@ -6,6 +6,7 @@ import { Copy, Eye, FilePlus2, Pencil, Search, Trash2 } from "lucide-react";
 import { useQuotes } from "@/hooks/use-quotes";
 import { QUOTE_STATUSES, QUOTE_STATUS_LABELS, formatIsoDate, quoteTotals, type Quote, type QuoteStatus } from "@/lib/quotes";
 import { formatCurrency, generateId } from "@/lib/utils";
+import { isBackendEnabled } from "@/lib/backend/client";
 import { AdminPageHeader, DemoNote } from "../ui";
 import { QuoteStatusBadge } from "./quote-status-badge";
 
@@ -55,7 +56,9 @@ export function QuotesList() {
         }
       />
 
-      <DemoNote>Modo demonstração: os orçamentos ficam salvos neste navegador. Com o banco de dados conectado, passam a ficar disponíveis em qualquer computador.</DemoNote>
+      {!isBackendEnabled && (
+        <DemoNote>Modo demonstração: os orçamentos ficam salvos neste navegador. Com o banco de dados conectado, passam a ficar disponíveis em qualquer computador.</DemoNote>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Summary label="Orçamentos" value={String(quotes.length)} />
