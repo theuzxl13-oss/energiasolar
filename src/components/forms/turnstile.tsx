@@ -40,7 +40,17 @@ function loadTurnstile() {
   return scriptLoading;
 }
 
-export function Turnstile({ onToken, resetKey }: { onToken: (token: string | null) => void; resetKey: number }) {
+export function Turnstile({
+  onToken,
+  resetKey,
+  theme = "dark",
+  failMessage = "Não foi possível carregar a verificação “não sou robô”. Desative bloqueadores de anúncio ou fale conosco pelo WhatsApp.",
+}: {
+  onToken: (token: string | null) => void;
+  resetKey: number;
+  theme?: "dark" | "light";
+  failMessage?: string;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const widget = useRef<{ api: TurnstileApi; id: string } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -58,7 +68,7 @@ export function Turnstile({ onToken, resetKey }: { onToken: (token: string | nul
         const id = api.render(container.current, {
           sitekey: config.siteKey,
           language: "pt-br",
-          theme: "dark",
+          theme,
           callback: (token: string) => tokenCallback.current(token),
           "expired-callback": () => tokenCallback.current(null),
           "error-callback": () => tokenCallback.current(null),
@@ -87,8 +97,8 @@ export function Turnstile({ onToken, resetKey }: { onToken: (token: string | nul
     <div>
       <div ref={container} />
       {failed && (
-        <p role="alert" className="mt-2 text-sm text-rose-300">
-          Não foi possível carregar a verificação “não sou robô”. Desative bloqueadores de anúncio ou fale conosco pelo WhatsApp.
+        <p role="alert" className={theme === "dark" ? "mt-2 text-sm text-rose-300" : "mt-2 text-sm text-rose-700"}>
+          {failMessage}
         </p>
       )}
     </div>

@@ -17,6 +17,7 @@ import {
   verifyTotp,
 } from "./crypto";
 import { nowIso, nowMs, recordFailure, tooManyFailures, type D1Database } from "./db";
+import { humanCheck } from "./leads";
 import { clientIp, escapeHtml, isObject, json, readJson, sameOrigin, sendEmail, str, type Env } from "./http";
 
 const COOKIE = "__Host-dc_session";
@@ -201,6 +202,8 @@ async function login(request: Request, env: Env) {
   const email = normalizeEmail(body.email);
   const password = typeof body.password === "string" ? body.password.slice(0, 200) : "";
   const ip = clientIp(request);
+  const robot = await humanCheck(env, body.token, request);
+  if (robot) return robot;
 
   if ((await tooManyFailures(env.DB, `login:${email}`, 5, FAIL_WINDOW)) || (await tooManyFailures(env.DB, `login-ip:${ip}`, 20, FAIL_WINDOW))) {
     return json({ error: "Muitas tentativas. Aguarde 15 minutos e tente novamente." }, 429);
@@ -310,6 +313,8 @@ async function forgot(request: Request, env: Env) {
   if ("error" in read) return read.error;
   const email = normalizeEmail(isObject(read.body) ? read.body.email : "");
   const ip = clientIp(request);
+  const robot = await humanCheck(env, isObject(read.body) ? read.body.token : "", request);
+  if (robot) return robot;
   if (await tooManyFailures(env.DB, `forgot-ip:${ip}`, 5, 60 * 60 * 1000)) return json({ error: "Muitas tentativas. Aguarde 1 hora." }, 429);
   await recordFailure(env.DB, `forgot-ip:${ip}`);
   const user = await env.DB.prepare("select * from users where email = ? and active = 1").bind(email).first<User>();

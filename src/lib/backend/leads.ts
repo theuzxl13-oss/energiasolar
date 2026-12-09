@@ -50,3 +50,7 @@ export async function fetchLeads(): Promise<Lead[]> {
 export async function updateLeadStatus(id: string, status: LeadStatus) {
   await api(`/api/admin/leads/${encodeURIComponent(id)}`, { method: "PATCH", body: { status } });
 }
+
+export async function deleteLead(id: string) {
+  await api(`/api/admin/leads/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
