@@ -1,3 +1,4 @@
+import { siteConfig } from "@/config/site";
 import { currencyToWords, formatIsoDate, lineTotal, quoteTotals, type Quote, type QuoteItem } from "@/lib/quotes";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { DOC_GREEN as GREEN, DOC_NAVY as NAVY, LetterheadPage as Page } from "../documents/letterhead-page";
@@ -213,7 +214,7 @@ export function QuoteDocument({ quote, contactLine }: { quote: Quote; contactLin
         <div className="mt-[16mm] grid grid-cols-2 gap-[12mm] text-center text-[8pt] text-[#6b7280]">
           <div>
             <div className="mb-[1.5mm] border-t border-[#9ca3af]" />
-            DC eco energy
+            {siteConfig.name}
           </div>
           <div>
             <div className="mb-[1.5mm] border-t border-[#9ca3af]" />
