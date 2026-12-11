@@ -129,6 +129,11 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
   return json({ error: "Não encontrado." }, 404);
 }
 
+/** Admin gerencia tudo; usuário comum, só os próprios documentos (sem dono = só admin). */
+function canManageDocument(ownerId: string | null, session: { user: { id: string; role: string } }) {
+  return session.user.role === "admin" || ownerId === session.user.id;
+}
+
 async function documents(request: Request, env: Env, table: DocTable, id?: string) {
   if (request.method === "GET" && !id) {
     const session = await requireStaff(request, env);
@@ -145,8 +150,11 @@ async function documents(request: Request, env: Env, table: DocTable, id?: strin
   if (request.method === "DELETE") {
     const session = await requireStaff(request, env);
     if (session instanceof Response) return session;
-    const owner = await env.DB.prepare(`select owner_id from ${table} where id = ?`).bind(id).first<{ owner_id: string | null }>();
-    if (owner && owner.owner_id !== session.user.id && session.user.role !== "admin") return json({ error: "Sem permissão." }, 403);
+    const existing = await env.DB.prepare(`select owner_id from ${table} where id = ?`).bind(id).first<{ owner_id: string | null }>();
+    if (!existing) return json({ error: "Documento não encontrado." }, 404);
+    // Documento sem dono (owner_id NULL, ex. importado/exemplo) é só do
+    // administrador: usuário comum só apaga os próprios documentos.
+    if (!canManageDocument(existing.owner_id, session)) return json({ error: "Sem permissão." }, 403);
     await env.DB.prepare(`delete from ${table} where id = ?`).bind(id).run();
     return json({ ok: true });
   }
@@ -161,7 +169,9 @@ async function documents(request: Request, env: Env, table: DocTable, id?: strin
   if (!doc || doc.id !== id) return json({ error: "Documento inválido." }, 422);
 
   const existing = await env.DB.prepare(`select owner_id from ${table} where id = ?`).bind(id).first<{ owner_id: string | null }>();
-  if (existing && existing.owner_id !== session.user.id && session.user.role !== "admin") return json({ error: "Sem permissão." }, 403);
+  // Documento existente sem dono (owner_id NULL) só pode ser editado pelo
+  // administrador; documento novo nasce com o usuário atual como dono.
+  if (existing && !canManageDocument(existing.owner_id, session)) return json({ error: "Sem permissão." }, 403);
   const now = nowIso();
   try {
     await env.DB.prepare(
