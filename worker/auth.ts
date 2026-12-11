@@ -315,13 +315,24 @@ async function forgot(request: Request, env: Env) {
   const ip = clientIp(request);
   const robot = await humanCheck(env, isObject(read.body) ? read.body.token : "", request);
   if (robot) return robot;
-  if (await tooManyFailures(env.DB, `forgot-ip:${ip}`, 5, 60 * 60 * 1000)) return json({ error: "Muitas tentativas. Aguarde 1 hora." }, 429);
+  // Limite por IP e por e-mail, contado antes de saber se o e-mail tem
+  // cadastro: a resposta continua a mesma e não revela quem tem acesso.
+  if (
+    (await tooManyFailures(env.DB, `forgot-ip:${ip}`, 5, 60 * 60 * 1000)) ||
+    (await tooManyFailures(env.DB, `forgot-email:${email}`, 5, 60 * 60 * 1000))
+  )
+    return json({ error: "Muitas tentativas. Aguarde 1 hora." }, 429);
   await recordFailure(env.DB, `forgot-ip:${ip}`);
+  await recordFailure(env.DB, `forgot-email:${email}`);
   const user = await env.DB.prepare("select * from users where email = ? and active = 1").bind(email).first<User>();
   // A resposta é a mesma com ou sem cadastro (não revela quem tem acesso).
   if (user && env.RESEND_API_KEY) {
     const token = randomToken();
-    await env.DB.prepare("insert into password_resets (token_hash, user_id, expires_at) values (?, ?, ?)").bind(await sha256Hex(token), user.id, nowMs() + 60 * 60 * 1000).run();
+    // Link novo cancela os anteriores ainda válidos do mesmo usuário.
+    await env.DB.batch([
+      env.DB.prepare("update password_resets set used_at = ? where user_id = ? and used_at is null").bind(nowMs(), user.id),
+      env.DB.prepare("insert into password_resets (token_hash, user_id, expires_at) values (?, ?, ?)").bind(await sha256Hex(token), user.id, nowMs() + 60 * 60 * 1000),
+    ]);
     const link = `${new URL(request.url).origin}/admin/redefinir-senha/?token=${token}`;
     await sendEmail(env, {
       to: user.email,
