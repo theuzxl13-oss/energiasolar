@@ -81,7 +81,8 @@ export async function handleAdmin(request: Request, env: Env, path: string): Pro
   if (leadMatch && request.method === "DELETE") {
     const session = await requireAdmin(request, env);
     if (session instanceof Response) return session;
-    await env.DB.prepare("delete from leads where id = ?").bind(safeDecode(leadMatch[1]!)).run();
+    const result = await env.DB.prepare("delete from leads where id = ?").bind(safeDecode(leadMatch[1]!)).run();
+    if (!result.meta.changes) return json({ error: "Lead não encontrado." }, 404);
     return json({ ok: true });
   }
 
