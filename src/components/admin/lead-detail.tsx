@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { ArrowLeft, FilePlus2, Mail, MessageCircle, Phone } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, FilePlus2, Mail, MessageCircle, Phone, Trash2 } from "lucide-react";
+import { isBackendEnabled } from "@/lib/backend/client";
+import { useAdminAuth } from "./auth/admin-auth";
 import { useDemoLeads } from "@/hooks/use-demo-leads";
 import { CLIENT_TYPE_LABELS, PROPERTY_TYPE_LABELS, SERVICE_LABELS, SOURCE_LABELS, STATUS_LABELS } from "@/lib/labels";
 import { LEAD_STATUSES, type LeadStatus } from "@/types";
@@ -20,8 +23,27 @@ export function LeadDetailFromUrl() {
 }
 
 export function LeadDetail({ id }: { id: string }) {
-  const { leads, ready, updateStatus } = useDemoLeads();
+  const { leads, ready, updateStatus, removeLead } = useDemoLeads();
+  const { profile } = useAdminAuth();
+  const router = useRouter();
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const canDelete = !isBackendEnabled || profile?.role === "admin";
   const lead = leads.find((item) => item.id === id);
+
+  async function handleDelete() {
+    if (!lead || deleting) return;
+    if (!window.confirm(`Excluir o lead de ${lead.name}? Esta ação não pode ser desfeita.`)) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await removeLead(lead.id);
+      router.replace("/admin/leads");
+    } catch {
+      setDeleteError("Não foi possível excluir o lead. Tente novamente.");
+      setDeleting(false);
+    }
+  }
 
   if (!lead) {
     return (
@@ -116,6 +138,20 @@ export function LeadDetail({ id }: { id: string }) {
               </a>
             </div>
           </Panel>
+          {canDelete && (
+            <Panel title="Excluir lead">
+              <p className="text-sm text-slate-600">Use para apagar testes ou contatos duplicados. Orçamentos já criados para este cliente não são apagados.</p>
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={deleting}
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-50 disabled:opacity-60"
+              >
+                <Trash2 className="size-4" aria-hidden="true" /> {deleting ? "Excluindo…" : "Excluir lead"}
+              </button>
+              {deleteError && <p role="alert" className="mt-2 text-sm text-red-700">{deleteError}</p>}
+            </Panel>
+          )}
         </div>
       </div>
     </div>

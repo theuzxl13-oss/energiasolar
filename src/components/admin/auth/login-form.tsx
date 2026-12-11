@@ -8,6 +8,7 @@ import { ArrowLeft, LoaderCircle, LogIn, MailCheck } from "lucide-react";
 import { brandMonogram } from "@/components/layout/logo";
 import { login, requestPasswordReset } from "@/lib/backend/auth";
 import { isBackendEnabled } from "@/lib/backend/client";
+import { Turnstile } from "@/components/forms/turnstile";
 import { Field, inputClass } from "../form-fields";
 import { CenteredCard, useAdminAuth } from "./admin-auth";
 
@@ -26,6 +27,8 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   // Já logado: segue direto para o painel.
   useEffect(() => {
@@ -50,16 +53,18 @@ export function LoginForm() {
     try {
       if (mode === "forgot") {
         // Mesmo resultado para e-mails cadastrados ou não (não revela quem tem acesso).
-        await requestPasswordReset(email.trim());
+        await requestPasswordReset(email.trim(), captchaToken);
         setMode("sent");
       } else {
-        await login(email.trim(), password);
+        await login(email.trim(), password, captchaToken);
         // Com a verificação em duas etapas ligada, o painel pede o código do app em seguida.
         router.replace(target);
       }
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Não foi possível entrar agora. Verifique sua conexão e tente novamente.");
     }
+    // Cada verificação "não sou robô" vale para um envio.
+    setCaptchaReset((value) => value + 1);
     setBusy(false);
   }
 
@@ -88,6 +93,12 @@ export function LoginForm() {
               <input type="password" required autoComplete="current-password" className={inputClass} value={password} onChange={(event) => setPassword(event.target.value)} />
             </Field>
           )}
+          <Turnstile
+            onToken={setCaptchaToken}
+            resetKey={captchaReset}
+            theme="light"
+            failMessage="Não foi possível carregar a verificação “não sou robô”. Desative bloqueadores de anúncio e atualize a página."
+          />
           {error && (
             <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800 ring-1 ring-rose-200">
               {error}

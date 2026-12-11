@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isBackendEnabled } from "@/lib/backend/client";
-import { fetchLeads, updateLeadStatus } from "@/lib/backend/leads";
+import { deleteLead, fetchLeads, updateLeadStatus } from "@/lib/backend/leads";
 import type { Lead, LeadStatus } from "@/types";
 
 /**
@@ -76,7 +76,13 @@ function useServerLeads() {
     [leads],
   );
 
-  return { leads, ready, error, updateStatus, resetDemo: () => {}, localCount: 0 };
+  /** Exclui o lead no banco. Lança erro se o servidor recusar. */
+  const removeLead = useCallback(async (id: string) => {
+    await deleteLead(id);
+    setLeads((current) => current.filter((lead) => lead.id !== id));
+  }, []);
+
+  return { leads, ready, error, updateStatus, removeLead, resetDemo: () => {}, localCount: 0 };
 }
 
 function useLocalLeads() {
@@ -109,10 +115,14 @@ function useLocalLeads() {
     write(STATUS_KEY, { ...read<Record<string, LeadStatus>>(STATUS_KEY, {}), [id]: status });
   }, []);
 
+  const removeLead = useCallback(async (id: string) => {
+    write(LEADS_KEY, read<Lead[]>(LEADS_KEY, []).filter((lead) => lead.id !== id));
+  }, []);
+
   const resetDemo = useCallback(() => {
     write(LEADS_KEY, []);
     write(STATUS_KEY, {});
   }, []);
 
-  return { leads, ready, error: null, updateStatus, resetDemo, localCount: localLeads.length };
+  return { leads, ready, error: null, updateStatus, removeLead, resetDemo, localCount: localLeads.length };
 }

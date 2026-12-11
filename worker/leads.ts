@@ -53,6 +53,14 @@ export async function submitLead(request: Request, env: Env) {
   return json({ lead: built.lead });
 }
 
+/** "Não sou robô" do login do painel: devolve a resposta de erro, ou null se passou (ou se não está configurado). */
+export async function humanCheck(env: Env, token: unknown, request: Request): Promise<Response | null> {
+  if (!turnstileEnabled(env)) return null;
+  if (typeof token !== "string" || !token || token.length > 4096) return json({ error: "Confirme que você não é um robô." }, 400);
+  if (!(await turnstileOk(env, token, request))) return json({ error: "Não foi possível confirmar que você não é um robô. Tente novamente." }, 403);
+  return null;
+}
+
 /** Confere o token do Turnstile na Cloudflare (inclui o domínio, contra tokens de outros sites). */
 async function turnstileOk(env: Env, token: string, request: Request) {
   const form = new FormData();
