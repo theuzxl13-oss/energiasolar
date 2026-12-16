@@ -4,6 +4,7 @@ import { buildMetadata } from "@/lib/seo";
 import { CompanyContactLink } from "@/components/ui/site-content";
 import { Container, Section } from "@/components/ui/primitives";
 import { PageHero } from "@/components/sections/page-hero";
+import { TopicPhoto } from "@/components/sections/topic-photo";
 import { QuoteForm } from "@/components/forms/quote-form";
 import { QuoteFormFromUrl } from "@/components/forms/quote-form-from-url";
 
@@ -28,6 +29,7 @@ export default function OrcamentoPage() {
         title="Solicite seu orçamento."
         description="Preencha o formulário e receba uma proposta personalizada para energia solar, carregadores ou eletropostos."
         breadcrumb={[{ name: "Orçamento", path: "/orcamento" }]}
+        aside={<TopicPhoto topic="orcamento" />}
       />
       <Section className="pt-0 sm:pt-0 lg:pt-0">
         <Container className="grid gap-20 lg:grid-cols-12 lg:gap-12">

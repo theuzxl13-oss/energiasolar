@@ -1,4 +1,12 @@
 import type { Project, ProjectCategory } from "@/types";
+import {
+  CONDO_IMAGE,
+  ELETROPOSTO_IMAGE,
+  SOLAR_COMMERCIAL_IMAGE,
+  SOLAR_HOME_IMAGE,
+  SOLAR_INDUSTRIAL_IMAGE,
+  WALLBOX_INSTALL_IMAGE,
+} from "./topic-images";
 
 /**
  * PORTFÓLIO DEMONSTRATIVO
@@ -28,6 +36,7 @@ export const projects: Project[] = [
     ],
     highlights: ["Monitoramento pelo celular", "Homologação junto à distribuidora", "Instalação em 2 dias (estimativa)"],
     art: "solar-home",
+    image: SOLAR_HOME_IMAGE,
     isDemo: true,
   },
   {
@@ -50,6 +59,7 @@ export const projects: Project[] = [
     ],
     highlights: ["Autoconsumo diurno", "Plano de O&M", "Relatórios mensais de geração"],
     art: "solar-commercial",
+    image: SOLAR_COMMERCIAL_IMAGE,
     isDemo: true,
   },
   {
@@ -72,6 +82,7 @@ export const projects: Project[] = [
     ],
     highlights: ["Estudo de demanda", "Múltiplos inversores", "Monitoramento remoto"],
     art: "solar-industrial",
+    image: SOLAR_INDUSTRIAL_IMAGE,
     isDemo: true,
   },
   {
@@ -94,6 +105,7 @@ export const projects: Project[] = [
     ],
     highlights: ["Agendamento pelo app", "Integração futura com energia solar", "Instalação em 1 dia (estimativa)"],
     art: "wallbox",
+    image: WALLBOX_INSTALL_IMAGE,
     isDemo: true,
   },
   {
@@ -116,6 +128,7 @@ export const projects: Project[] = [
     ],
     highlights: ["Apoio para assembleia", "Expansão gradual", "Controle por aplicativo"],
     art: "condo",
+    image: CONDO_IMAGE,
     isDemo: true,
   },
   {
@@ -138,6 +151,7 @@ export const projects: Project[] = [
     ],
     highlights: ["Cobrança por kWh", "Sinalização de vagas", "Monitoramento remoto"],
     art: "station",
+    image: ELETROPOSTO_IMAGE,
     isDemo: true,
   },
 ];

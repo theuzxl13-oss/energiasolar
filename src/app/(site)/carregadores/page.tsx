@@ -8,7 +8,7 @@ import { ChargerSimulatorSection } from "@/components/sections/simulators-sectio
 import { FaqSection } from "@/components/sections/faq-section";
 import { CtaBanner } from "@/components/sections/cta-banner";
 import { ServiceJsonLd } from "@/components/seo/json-ld";
-import { Constellation } from "@/components/illustrations/constellation";
+import { TopicPhoto } from "@/components/sections/topic-photo";
 
 const DESCRIPTION =
   "Instalação de carregadores para carro elétrico: wallbox residencial, carregadores AC e DC para empresas, condomínios, estacionamentos e frotas, com infraestrutura elétrica completa.";
@@ -36,7 +36,7 @@ export default function CarregadoresPage() {
         title="Recarga onde você precisar."
         description="Wallbox residencial, carregadores AC e DC e toda a infraestrutura elétrica para recarregar com segurança em casa, na empresa, no condomínio ou na frota."
         breadcrumb={[{ name: "Carregadores", path: "/carregadores" }]}
-        aside={<Constellation shape="plug" density={1200} label="Constelação de partículas em forma de conector de recarga" />}
+        aside={<TopicPhoto topic="carregadores" />}
         actions={
           <>
             <ButtonLink href="/orcamento?servico=carregador" size="lg">

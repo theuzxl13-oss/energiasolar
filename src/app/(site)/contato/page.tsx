@@ -3,6 +3,7 @@ import { siteConfig } from "@/config/site";
 import { Container, Section } from "@/components/ui/primitives";
 import { WhatsAppButtonLink } from "@/components/ui/site-content";
 import { PageHero } from "@/components/sections/page-hero";
+import { TopicPhoto } from "@/components/sections/topic-photo";
 import { ContactDetails } from "@/components/sections/contact-details";
 import { ContactForm } from "@/components/forms/contact-form";
 
@@ -20,6 +21,7 @@ export default function ContatoPage() {
         title="Fale com um especialista."
         description="Tire dúvidas, solicite uma visita técnica ou peça informações sobre nossas soluções. Escolha o canal de sua preferência."
         breadcrumb={[{ name: "Contato", path: "/contato" }]}
+        aside={<TopicPhoto topic="contato" />}
         actions={
           <WhatsAppButtonLink size="lg">
             Conversar no WhatsApp
