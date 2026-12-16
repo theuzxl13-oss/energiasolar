@@ -73,10 +73,17 @@ async function migrateLocalContent() {
 /** Grava no banco (enviando fotos novas ao Storage) e atualiza a memória. */
 async function persistRemote(key: string, value: unknown, warn = true) {
   try {
-    const stored =
-      (key === CONTENT_KEYS.projects || key === CONTENT_KEYS.solutions) && Array.isArray(value)
-        ? await uploadContentImages(value as { image?: string }[])
-        : value;
+    let stored: unknown = value;
+    if ((key === CONTENT_KEYS.projects || key === CONTENT_KEYS.solutions) && Array.isArray(value)) {
+      stored = await uploadContentImages(value as { image?: string }[]);
+    } else if (key === CONTENT_KEYS.settings && value && typeof value === "object") {
+      // Foto do topo embutida vira arquivo no servidor, como as fotos das soluções.
+      const settings = value as SiteSettings;
+      if (settings.heroImage?.startsWith("data:")) {
+        const [uploaded] = await uploadContentImages([{ image: settings.heroImage }]);
+        stored = { ...settings, heroImage: uploaded?.image ?? "" };
+      }
+    }
     await saveSiteContent(key, stored);
     if (stored !== value && remoteContent.values.get(key) === value) {
       remoteContent.values.set(key, stored);

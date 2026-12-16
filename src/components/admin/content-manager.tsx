@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ExternalLink, Pencil, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
+import { Check, ExternalLink, ImagePlus, Pencil, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
 import { mainNavigation } from "@/config/navigation";
 import { useContentReady, useSiteSettings } from "@/hooks/use-site-content";
 import { whatsappUrl, type SiteSettings } from "@/lib/site-content";
@@ -10,6 +10,8 @@ import type { CompanyStat } from "@/types";
 import { AdminPageHeader, DemoNote, Panel } from "./ui";
 import { Field, inputClass } from "./form-fields";
 import { isBackendEnabled } from "@/lib/backend/client";
+import { DEFAULT_HERO_IMAGE, DEFAULT_HERO_IMAGE_ALT } from "@/data/hero-image";
+import { resizeImage } from "./resize-image";
 
 function maskCnpj(value: string) {
   return onlyDigits(value)
@@ -60,6 +62,7 @@ function ContentForm({
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
   // Começa só para leitura; os campos liberam ao clicar em "Editar" (evita alterações sem querer).
   const [editing, setEditing] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
 
   function startEditing() {
@@ -84,6 +87,7 @@ function ContentForm({
     event.preventDefault();
     const cleaned: SiteSettings = {
       ...draft,
+      heroImageAlt: draft.heroImage ? draft.heroImageAlt.trim() : "",
       businessHours: draft.businessHours.filter((item) => item.label.trim() || item.value.trim()),
       stats: draft.stats.filter((stat) => stat.label.trim()),
     };
@@ -91,6 +95,19 @@ function ContentForm({
     const ok = onSave(cleaned);
     setStatus(ok ? "saved" : "error");
     if (ok) setEditing(false);
+  }
+
+  async function onHeroPhoto(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const heroImage = await resizeImage(file, 1600, 0.82);
+      update({ heroImage });
+      setPhotoError(null);
+    } catch {
+      setPhotoError("Não foi possível ler esta imagem. Use um arquivo JPG, PNG ou WebP.");
+    }
   }
 
   function restore() {
@@ -163,6 +180,48 @@ function ContentForm({
         disabled={!editing}
         className="group min-w-0 space-y-6 [&_:is(input,textarea,select):disabled]:cursor-default [&_:is(input,textarea,select):disabled]:bg-slate-50 [&_:is(input,textarea,select):disabled]:text-night-900"
       >
+      <Panel
+        title="Foto do topo da página inicial"
+        description="Foto grande ao lado do título principal (hoje, uma usina fotovoltaica). Troque por uma foto da empresa quando quiser; removendo, volta a foto padrão."
+      >
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,28rem)_1fr] sm:items-start">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={draft.heroImage || DEFAULT_HERO_IMAGE}
+            alt={draft.heroImageAlt.trim() || DEFAULT_HERO_IMAGE_ALT}
+            className="aspect-[16/10] w-full rounded-xl object-cover ring-1 ring-slate-200"
+          />
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <label className={`${buttonGhost} cursor-pointer`}>
+                <ImagePlus className="size-4" aria-hidden="true" /> {draft.heroImage ? "Trocar foto" : "Enviar foto"}
+                <input type="file" accept="image/*" className="sr-only" onChange={onHeroPhoto} />
+              </label>
+              {draft.heroImage && (
+                <button type="button" onClick={() => update({ heroImage: "", heroImageAlt: "" })} className={buttonGhost}>
+                  <Trash2 className="size-4" aria-hidden="true" /> Remover e voltar à padrão
+                </button>
+              )}
+            </div>
+            <p className="text-sm text-slate-500">
+              {draft.heroImage ? "Foto personalizada (salve para valer no site)." : "Usando a foto padrão da usina fotovoltaica."} A foto é reduzida
+              automaticamente.
+            </p>
+            {photoError && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 ring-1 ring-rose-200">{photoError}</p>}
+            {draft.heroImage && (
+              <Field label="Descrição da foto" hint="Texto curto do que a foto mostra, para quem usa leitor de tela.">
+                <input
+                  className={inputClass}
+                  value={draft.heroImageAlt}
+                  onChange={(event) => update({ heroImageAlt: event.target.value })}
+                  placeholder="Ex.: Usina solar da empresa vista de cima"
+                />
+              </Field>
+            )}
+          </div>
+        </div>
+      </Panel>
+
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel title="Dados da empresa" description="Usados no rodapé, na política de privacidade e nos contratos.">
           <div className="grid gap-4">

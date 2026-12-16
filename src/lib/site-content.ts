@@ -66,6 +66,9 @@ export interface BusinessHour {
 }
 
 export interface SiteSettings {
+  /** Foto do topo (hero) da página inicial; "" usa a foto padrão da usina. */
+  heroImage: string;
+  heroImageAlt: string;
   legalName: string;
   cnpj: string;
   contact: {
@@ -94,6 +97,8 @@ export interface SiteSettings {
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  heroImage: "",
+  heroImageAlt: "",
   legalName: siteConfig.legalName,
   cnpj: siteConfig.cnpj,
   contact: {
@@ -142,6 +147,8 @@ export function mergeSiteSettings(saved: Partial<SiteSettings> | null): SiteSett
   return {
     ...base,
     ...saved,
+    heroImage: safeImageUrl(saved.heroImage),
+    heroImageAlt: typeof saved.heroImageAlt === "string" ? saved.heroImageAlt : "",
     contact: { ...base.contact, ...saved.contact },
     address: { ...base.address, ...saved.address, mapsUrl: safeUrl(saved.address?.mapsUrl ?? base.address.mapsUrl) },
     social: {
