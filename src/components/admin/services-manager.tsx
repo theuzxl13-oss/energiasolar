@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, ExternalLink, Pencil, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Pencil, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
 import type { Solution } from "@/data/solutions";
 import { useContentReady, useSolutions } from "@/hooks/use-site-content";
 import { SERVICE_LABELS } from "@/lib/labels";
 import { SERVICE_TYPES, type ServiceType } from "@/types";
 import { Icon } from "@/components/ui/icon";
 import { AdminPageHeader, DemoNote, Panel } from "./ui";
+import { resizeImage } from "./resize-image";
 import { Field, inputClass } from "./form-fields";
 import { cn, moveItem } from "@/lib/utils";
 import { isBackendEnabled } from "@/lib/backend/client";
@@ -47,6 +48,7 @@ export function ServicesManager() {
   const ready = useContentReady();
   const { items, customized, save, reset } = useSolutions();
   const [draft, setDraft] = useState<Solution | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [enabled, setEnabled] = useState<Record<ServiceType, boolean>>(
     () => Object.fromEntries(SERVICE_TYPES.map((service) => [service, true])) as Record<ServiceType, boolean>,
   );
@@ -63,6 +65,7 @@ export function ServicesManager() {
       title: draft.title.trim(),
       description: draft.description.trim(),
       href: draft.href.trim(),
+      imageAlt: draft.image ? draft.imageAlt?.trim() || undefined : undefined,
       tags: draft.tags.map((tag) => ({ ...tag, label: tag.label.trim() })).filter((tag) => tag.label),
     };
     save(isNew ? [...items, clean] : items.map((item) => (item.id === clean.id ? clean : item)));
@@ -76,6 +79,19 @@ export function ServicesManager() {
   }
 
   const move = (index: number, direction: -1 | 1) => save(moveItem(items, index, direction));
+
+  async function onPhoto(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !draft) return;
+    try {
+      const image = await resizeImage(file);
+      setDraft((current) => (current ? { ...current, image } : current));
+      setError(null);
+    } catch {
+      setError("Não foi possível ler esta imagem. Use um arquivo JPG, PNG ou WebP.");
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -109,6 +125,8 @@ export function ServicesManager() {
           </>
         )}
       </DemoNote>
+
+      {error && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 ring-1 ring-rose-200">{error}</p>}
 
       {draft && (
         <form onSubmit={submit} className="rounded-2xl bg-white p-5 shadow-sm ring-2 ring-brand-300 sm:p-6">
@@ -153,6 +171,37 @@ export function ServicesManager() {
             <Field label="Página “Saiba mais”" className="sm:col-span-2" hint="Deixe em branco se o serviço não tiver página própria.">
               <input list="service-links" className={inputClass} value={draft.href} onChange={(event) => setDraft({ ...draft, href: event.target.value })} />
             </Field>
+            <Field
+              label="Foto da solução"
+              className="sm:col-span-2"
+              hint="Aparece na seção “Nossas soluções” da página inicial. A foto é reduzida automaticamente; sem foto, fica só o texto."
+            >
+              {draft.image && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={draft.image} alt={draft.imageAlt ?? ""} className="mb-3 aspect-[16/10] w-full max-w-md rounded-xl object-cover ring-1 ring-slate-200" />
+              )}
+              <div className="flex flex-wrap gap-2">
+                <label className={`${buttonGhost} cursor-pointer`}>
+                  <ImagePlus className="size-4" aria-hidden="true" /> {draft.image ? "Trocar foto" : "Enviar foto"}
+                  <input type="file" accept="image/*" className="sr-only" onChange={onPhoto} />
+                </label>
+                {draft.image && (
+                  <button type="button" onClick={() => setDraft({ ...draft, image: undefined, imageAlt: undefined })} className={buttonGhost}>
+                    <Trash2 className="size-4" aria-hidden="true" /> Remover foto
+                  </button>
+                )}
+              </div>
+            </Field>
+            {draft.image && (
+              <Field label="Descrição da foto" className="sm:col-span-2" hint="Texto curto do que a foto mostra, para quem usa leitor de tela.">
+                <input
+                  className={inputClass}
+                  value={draft.imageAlt ?? ""}
+                  onChange={(event) => setDraft({ ...draft, imageAlt: event.target.value })}
+                  placeholder="Ex.: Usina solar com fileiras de painéis"
+                />
+              </Field>
+            )}
             <datalist id="service-links">
               {LINK_SUGGESTIONS.map((link) => (
                 <option key={link.href} value={link.href}>
@@ -201,6 +250,10 @@ export function ServicesManager() {
                   </button>
                 </div>
               </div>
+              {solution.image && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={solution.image} alt={solution.imageAlt ?? ""} className="mt-4 aspect-[16/10] w-full rounded-xl object-cover ring-1 ring-slate-200" />
+              )}
               {solution.eyebrow && <p className="mt-4 text-xs font-semibold text-brand-700">{solution.eyebrow}</p>}
               <h2 className="mt-1 font-semibold text-night-900">{solution.title}</h2>
               <p className="mt-1 line-clamp-3 text-sm text-slate-600">{solution.description}</p>

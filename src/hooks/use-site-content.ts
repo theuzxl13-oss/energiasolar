@@ -10,12 +10,13 @@ import {
   CONTENT_KEYS,
   mergeSiteSettings,
   remoteContent,
+  safeImageUrl,
   safeUrl,
   writeContent,
   whatsappUrl,
   type SiteSettings,
 } from "@/lib/site-content";
-import { fetchSiteContent, hasSession, saveSiteContent, uploadProjectImages } from "@/lib/backend/site-content";
+import { fetchSiteContent, hasSession, saveSiteContent, uploadContentImages } from "@/lib/backend/site-content";
 import { mergeQuoteTexts, quoteTextOverride, type QuoteTextOverrides, type ServiceQuoteTexts } from "@/lib/quotes";
 import type { ServiceType } from "@/types";
 
@@ -72,7 +73,10 @@ async function migrateLocalContent() {
 /** Grava no banco (enviando fotos novas ao Storage) e atualiza a memória. */
 async function persistRemote(key: string, value: unknown, warn = true) {
   try {
-    const stored = key === CONTENT_KEYS.projects && Array.isArray(value) ? await uploadProjectImages(value as Project[]) : value;
+    const stored =
+      (key === CONTENT_KEYS.projects || key === CONTENT_KEYS.solutions) && Array.isArray(value)
+        ? await uploadContentImages(value as { image?: string }[])
+        : value;
     await saveSiteContent(key, stored);
     if (stored !== value && remoteContent.values.get(key) === value) {
       remoteContent.values.set(key, stored);
@@ -184,7 +188,13 @@ export function useSolutions() {
   const list = useContentList<Solution>(CONTENT_KEYS.solutions, defaultSolutions);
   // Links editados no painel passam pelo mesmo filtro dos dados da empresa.
   const items = useMemo(
-    () => list.items.map((item) => ({ ...item, href: safeUrl(item.href), cta: { ...item.cta, href: safeUrl(item.cta.href) } })),
+    () =>
+      list.items.map((item) => ({
+        ...item,
+        href: safeUrl(item.href),
+        cta: { ...item.cta, href: safeUrl(item.cta.href) },
+        image: safeImageUrl(item.image) || undefined,
+      })),
     [list.items],
   );
   return { ...list, items };

@@ -1,4 +1,4 @@
-import type { Project } from "@/types";
+
 import { api } from "./client";
 
 /**
@@ -13,14 +13,18 @@ export async function saveSiteContent(key: string, value: unknown) {
   await api(`/api/admin/content/${encodeURIComponent(key)}`, value === null ? { method: "DELETE" } : { method: "PUT", body: { value } });
 }
 
-/** Troca fotos embutidas (data:...) por arquivos no servidor, devolvendo os projetos com os endereços. */
-export async function uploadProjectImages(projects: Project[]) {
+/**
+ * Troca fotos embutidas (data:...) por arquivos no servidor, devolvendo os
+ * itens com os endereços. Vale para projetos e soluções; o servidor só aceita
+ * administrador, JPG/PNG/WebP e até 1,5 MB por foto.
+ */
+export async function uploadContentImages<T extends { image?: string }>(items: T[]): Promise<T[]> {
   return Promise.all(
-    projects.map(async (project) => {
-      if (!project.image?.startsWith("data:")) return project;
-      const blob = await (await fetch(project.image)).blob();
+    items.map(async (item) => {
+      if (!item.image?.startsWith("data:")) return item;
+      const blob = await (await fetch(item.image)).blob();
       const { url } = await api<{ url: string }>("/api/admin/images", { method: "POST", raw: blob });
-      return { ...project, image: url };
+      return { ...item, image: url };
     }),
   );
 }
