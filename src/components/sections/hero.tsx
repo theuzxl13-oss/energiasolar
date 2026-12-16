@@ -4,23 +4,45 @@ import { motion } from "framer-motion";
 import brandEmblem from "@/assets/brand/dc-emblem-dark.png";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/primitives";
-import { Constellation } from "@/components/illustrations/constellation";
+import { DEFAULT_HERO_IMAGE, DEFAULT_HERO_IMAGE_ALT } from "@/data/hero-image";
+import { useSiteSettings } from "@/hooks/use-site-content";
 
 const ease = [0.21, 0.6, 0.35, 1] as const;
 
 export function Hero() {
+  const { settings } = useSiteSettings();
+  const heroImage = settings.heroImage || DEFAULT_HERO_IMAGE;
+  const heroImageAlt = settings.heroImageAlt.trim() || DEFAULT_HERO_IMAGE_ALT;
   return (
     <section className="relative isolate overflow-hidden pt-32 pb-20 sm:pt-36 lg:min-h-[100dvh] lg:pt-40 lg:pb-28">
-      <Container className="grid lg:grid-cols-12">
+      <Container className="grid items-center gap-14 lg:grid-cols-12 lg:gap-10">
         {/*
-          Emblema da marca em partículas (interage com cursor e toque).
-          Celular: bloco próprio abaixo dos botões. Desktop: metade direita do hero.
+          Foto de usina fotovoltaica (editável no painel em Conteúdo do Site;
+          sem troca, vale a foto padrão). Celular: abaixo dos botões.
+          Desktop: metade direita do hero, com o emblema da marca sobre a foto.
         */}
-        <div className="relative order-2 mx-auto mt-14 aspect-square w-full max-w-md lg:absolute lg:top-8 lg:right-0 lg:mt-0 lg:aspect-auto lg:h-[min(100dvh,880px)] lg:w-[46%] lg:max-w-none">
-          <Constellation image={brandEmblem.src} density={2400} label="Emblema da DC Eco Energy formado por partículas de energia" />
-        </div>
+        <motion.figure
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.25, ease }}
+          className="relative order-2 lg:col-span-6"
+        >
+          <div aria-hidden="true" className="absolute -inset-6 rounded-[2.5rem] bg-brand-500/15 blur-3xl" />
+          <div className="relative overflow-hidden rounded-[2rem] shadow-2xl shadow-black/60 ring-1 ring-white/15">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={heroImage} alt={heroImageAlt} className="aspect-[16/10] w-full object-cover lg:aspect-[4/3] xl:aspect-[16/11]" />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={brandEmblem.src}
+              alt=""
+              aria-hidden="true"
+              className="absolute bottom-4 left-4 size-14 rounded-full bg-black/45 object-contain p-1.5 ring-1 ring-white/25 backdrop-blur-sm sm:size-16"
+            />
+          </div>
+        </motion.figure>
 
-        <div className="order-1 lg:col-span-7">
+        <div className="order-1 lg:col-span-6">
           <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="label-caps text-spark">
             Energia inteligente para um futuro sustentável.
           </motion.p>

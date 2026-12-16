@@ -5,8 +5,9 @@ import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Tema do site público: "dark" (padrão) ou "light".
- * A escolha fica salva no navegador do visitante (localStorage).
+ * Tema do site público: "light" (padrão) ou "dark".
+ * A escolha fica salva no navegador do visitante (localStorage);
+ * quem nunca escolheu abre no claro, quem já escolheu mantém a escolha.
  * Para remover a opção, basta tirar <ThemeToggle /> da navbar.
  */
 export type Theme = "dark" | "light";
@@ -15,9 +16,9 @@ const EVENT = "dc-theme-change";
 
 function readStoredTheme(): Theme {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === "light" ? "light" : "dark";
+    return window.localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
   } catch {
-    return "dark";
+    return "light";
   }
 }
 
@@ -26,9 +27,9 @@ function applyTheme(theme: Theme) {
   else delete document.documentElement.dataset.theme;
 }
 
-/** Script inline: aplica o tema salvo antes da pintura, evitando "piscar" o tema escuro. */
+/** Script inline: aplica o tema (claro por padrão) antes da pintura, evitando "piscar" o tema errado. */
 export function ThemeScript() {
-  const code = `try{if(localStorage.getItem("${STORAGE_KEY}")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
+  const code = `try{if(localStorage.getItem("${STORAGE_KEY}")!=="dark")document.documentElement.dataset.theme="light"}catch(e){document.documentElement.dataset.theme="light"}`;
   return <script dangerouslySetInnerHTML={{ __html: code }} />;
 }
 
@@ -42,7 +43,7 @@ export function ThemeSync() {
 }
 
 export function ThemeToggle({ className, showLabel = false }: { className?: string; showLabel?: boolean }) {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>("light");
 
   useEffect(() => {
     const sync = () => setTheme(readStoredTheme());

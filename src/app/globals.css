@@ -64,8 +64,8 @@
 }
 
 /* ----------------------------------------------------------------------------
- * TEMA CLARO (opcional — o padrão do site é o escuro)
- * Ativado com data-theme="light" no <html> pelo botão de tema do site.
+ * TEMA CLARO (padrão do site público; escuro pelo botão de tema)
+ * Ativado com data-theme="light" no <html> (ver providers/theme.tsx).
  * Os componentes usam text-white / bg-black / border-white/10 etc.; aqui esses
  * tokens são invertidos e as cores de destaque escurecidas para manter o contraste.
  * O painel /admin não recebe o atributo e não é afetado.
