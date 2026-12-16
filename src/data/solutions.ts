@@ -1,4 +1,5 @@
 import type { FeatureItem, IconName } from "@/types";
+import { CHARGER_IMAGE, SOLAR_PLANT_IMAGE } from "./solution-images";
 
 export interface Solution {
   id: string;
@@ -9,6 +10,10 @@ export interface Solution {
   href: string;
   cta: { label: string; href: string };
   icon: IconName;
+  /** Foto ilustrativa da solução (editável no painel). Sem foto = layout só com texto. */
+  image?: string;
+  /** Descrição da foto para leitores de tela. */
+  imageAlt?: string;
   tags: { label: string; icon: IconName }[];
   highlights: string[];
 }
@@ -23,6 +28,8 @@ export const solutions: Solution[] = [
     href: "/energia-solar",
     cta: { label: "Simular meu projeto solar", href: "/#simulador-solar" },
     icon: "sun",
+    image: SOLAR_PLANT_IMAGE,
+    imageAlt: "Engenheiros de capacete inspecionando painéis de uma usina de energia solar",
     tags: [
       { label: "Residências", icon: "home" },
       { label: "Empresas", icon: "building" },
@@ -41,6 +48,8 @@ export const solutions: Solution[] = [
     href: "/carregadores",
     cta: { label: "Solicitar projeto de carregador", href: "/orcamento?servico=carregador" },
     icon: "plug",
+    image: CHARGER_IMAGE,
+    imageAlt: "Técnico de capacete e luvas instalando equipamento de recarga na parede com furadeira",
     tags: [
       { label: "Residencial", icon: "home" },
       { label: "Empresarial", icon: "briefcase" },

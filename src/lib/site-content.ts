@@ -124,6 +124,16 @@ export function safeUrl(value: string | null | undefined) {
   return /^(https?:\/\/|mailto:|tel:|\/(?![\/\\]))/i.test(url) ? url : "";
 }
 
+/**
+ * Foto editada no painel: só endereço do próprio site/servidor, https ou
+ * imagem embutida (data:) nos formatos aceitos pelo envio de fotos.
+ * Qualquer outro valor vira "" e a foto não aparece.
+ */
+export function safeImageUrl(value: string | null | undefined) {
+  const url = (value ?? "").trim();
+  return /^(https:\/\/|\/(?![\/\\])|data:image\/(?:jpeg|png|webp);base64,)/i.test(url) ? url : "";
+}
+
 /** Completa um registro salvo com os padrões (campos novos continuam funcionando). */
 export function mergeSiteSettings(saved: Partial<SiteSettings> | null): SiteSettings {
   if (!saved) return DEFAULT_SITE_SETTINGS;
