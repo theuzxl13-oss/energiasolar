@@ -29,7 +29,7 @@ export const solutions: Solution[] = [
     cta: { label: "Simular meu projeto solar", href: "/#simulador-solar" },
     icon: "sun",
     image: SOLAR_PLANT_IMAGE,
-    imageAlt: "Vista aérea de uma usina de energia solar com fileiras de painéis fotovoltaicos",
+    imageAlt: "Engenheiros de capacete inspecionando painéis de uma usina de energia solar",
     tags: [
       { label: "Residências", icon: "home" },
       { label: "Empresas", icon: "building" },
@@ -49,7 +49,7 @@ export const solutions: Solution[] = [
     cta: { label: "Solicitar projeto de carregador", href: "/orcamento?servico=carregador" },
     icon: "plug",
     image: CHARGER_IMAGE,
-    imageAlt: "Pessoa com o cabo de um carregador veicular de parede (wallbox) instalado na garagem",
+    imageAlt: "Técnico de capacete e luvas instalando equipamento de recarga na parede com furadeira",
     tags: [
       { label: "Residencial", icon: "home" },
       { label: "Empresarial", icon: "briefcase" },
