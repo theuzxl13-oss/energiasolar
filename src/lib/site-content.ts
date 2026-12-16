@@ -65,10 +65,20 @@ export interface BusinessHour {
   value: string;
 }
 
+/** Páginas internas com foto de tópico editável no painel. */
+export type PageImageKey = "energiaSolar" | "carregadores" | "eletropostos" | "sobre" | "projetos" | "contato" | "orcamento";
+
+export interface PageImageOverride {
+  image: string;
+  alt: string;
+}
+
 export interface SiteSettings {
   /** Foto do topo (hero) da página inicial; "" usa a foto padrão da usina. */
   heroImage: string;
   heroImageAlt: string;
+  /** Fotos das páginas internas; sem troca, vale a foto padrão do tópico. */
+  pageImages: Partial<Record<PageImageKey, PageImageOverride>>;
   legalName: string;
   cnpj: string;
   contact: {
@@ -99,6 +109,7 @@ export interface SiteSettings {
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroImage: "",
   heroImageAlt: "",
+  pageImages: {},
   legalName: siteConfig.legalName,
   cnpj: siteConfig.cnpj,
   contact: {
@@ -139,6 +150,20 @@ export function safeImageUrl(value: string | null | undefined) {
   return /^(https:\/\/|\/(?![\/\\])|data:image\/(?:jpeg|png|webp);base64,)/i.test(url) ? url : "";
 }
 
+const PAGE_IMAGE_KEYS: PageImageKey[] = ["energiaSolar", "carregadores", "eletropostos", "sobre", "projetos", "contato", "orcamento"];
+
+/** Só mantém fotos de páginas conhecidas e com endereço seguro. */
+function sanitizePageImages(saved: SiteSettings["pageImages"] | undefined): SiteSettings["pageImages"] {
+  if (!saved || typeof saved !== "object") return {};
+  const result: SiteSettings["pageImages"] = {};
+  for (const key of PAGE_IMAGE_KEYS) {
+    const entry = saved[key];
+    const image = safeImageUrl(entry?.image);
+    if (image) result[key] = { image, alt: typeof entry?.alt === "string" ? entry.alt : "" };
+  }
+  return result;
+}
+
 /** Completa um registro salvo com os padrões (campos novos continuam funcionando). */
 export function mergeSiteSettings(saved: Partial<SiteSettings> | null): SiteSettings {
   if (!saved) return DEFAULT_SITE_SETTINGS;
@@ -149,6 +174,7 @@ export function mergeSiteSettings(saved: Partial<SiteSettings> | null): SiteSett
     ...saved,
     heroImage: safeImageUrl(saved.heroImage),
     heroImageAlt: typeof saved.heroImageAlt === "string" ? saved.heroImageAlt : "",
+    pageImages: sanitizePageImages(saved.pageImages),
     contact: { ...base.contact, ...saved.contact },
     address: { ...base.address, ...saved.address, mapsUrl: safeUrl(saved.address?.mapsUrl ?? base.address.mapsUrl) },
     social: {

@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { projects as defaultProjects } from "@/data/projects";
 import { solutions as defaultSolutions, type Solution } from "@/data/solutions";
+import { OLD_CHARGER_IMAGE } from "@/data/solution-images";
 import { faqItems as defaultFaq } from "@/data/faq";
 import type { FaqItem, Project } from "@/types";
 import {
@@ -79,10 +80,18 @@ async function persistRemote(key: string, value: unknown, warn = true) {
     } else if (key === CONTENT_KEYS.settings && value && typeof value === "object") {
       // Foto do topo embutida vira arquivo no servidor, como as fotos das soluções.
       const settings = value as SiteSettings;
-      if (settings.heroImage?.startsWith("data:")) {
-        const [uploaded] = await uploadContentImages([{ image: settings.heroImage }]);
-        stored = { ...settings, heroImage: uploaded?.image ?? "" };
-      }
+      const pageEntries = Object.entries(settings.pageImages ?? {});
+      const [heroUploaded, ...pageUploaded] = await uploadContentImages([
+        { image: settings.heroImage },
+        ...pageEntries.map(([, entry]) => ({ image: entry.image })),
+      ]);
+      stored = {
+        ...settings,
+        heroImage: heroUploaded?.image ?? "",
+        pageImages: Object.fromEntries(
+          pageEntries.map(([key, entry], index) => [key, { ...entry, image: pageUploaded[index]?.image ?? "" }]),
+        ),
+      };
     }
     await saveSiteContent(key, stored);
     if (stored !== value && remoteContent.values.get(key) === value) {
@@ -188,7 +197,18 @@ export function useWhatsAppUrl(message?: string) {
 }
 
 export function useProjects() {
-  return useContentList<Project>(CONTENT_KEYS.projects, defaultProjects);
+  const list = useContentList<Project>(CONTENT_KEYS.projects, defaultProjects);
+  // Projeto salvo sem foto ganha a foto padrão do assunto (pelo slug).
+  const items = useMemo(
+    () =>
+      list.items.map((item) => {
+        if (item.image) return item;
+        const fallback = defaultProjects.find((project) => project.slug === item.slug);
+        return fallback?.image ? { ...item, image: fallback.image } : item;
+      }),
+    [list.items],
+  );
+  return { ...list, items };
 }
 
 export function useSolutions() {
@@ -196,12 +216,21 @@ export function useSolutions() {
   // Links editados no painel passam pelo mesmo filtro dos dados da empresa.
   const items = useMemo(
     () =>
-      list.items.map((item) => ({
-        ...item,
-        href: safeUrl(item.href),
-        cta: { ...item.cta, href: safeUrl(item.cta.href) },
-        image: safeImageUrl(item.image) || undefined,
-      })),
+      list.items.map((item) => {
+        const fallback = defaultSolutions.find((solution) => solution.id === item.id);
+        // Foto antiga do carregador (parecia tomada) e solução sem foto
+        // ganham a foto padrão nova do assunto exato.
+        const image =
+          !item.image || item.image === OLD_CHARGER_IMAGE ? fallback?.image : safeImageUrl(item.image) || undefined;
+        const imageAlt = image === fallback?.image ? fallback?.imageAlt : item.imageAlt;
+        return {
+          ...item,
+          href: safeUrl(item.href),
+          cta: { ...item.cta, href: safeUrl(item.cta.href) },
+          image,
+          imageAlt,
+        };
+      }),
     [list.items],
   );
   return { ...list, items };

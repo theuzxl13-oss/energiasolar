@@ -8,7 +8,7 @@ import { FeatureGrid } from "@/components/sections/feature-grid";
 import { WhyChooseSection } from "@/components/sections/why-choose";
 import { ProcessTimeline } from "@/components/sections/process-timeline";
 import { CtaBanner } from "@/components/sections/cta-banner";
-import { Constellation } from "@/components/illustrations/constellation";
+import { TopicPhoto } from "@/components/sections/topic-photo";
 import type { FeatureItem } from "@/types";
 
 export const metadata = buildMetadata({
@@ -47,7 +47,7 @@ export default function SobrePage() {
         title="Engenharia a serviço da energia limpa."
         description={`A ${siteConfig.name} desenvolve soluções completas em energia solar fotovoltaica, carregadores para veículos elétricos e eletropostos — unindo tecnologia, sustentabilidade e economia.`}
         breadcrumb={[{ name: "Sobre", path: "/sobre" }]}
-        aside={<Constellation shape="sun" density={1100} label="Constelação de partículas em forma de sol" />}
+        aside={<TopicPhoto topic="sobre" />}
       />
 
       <Section>

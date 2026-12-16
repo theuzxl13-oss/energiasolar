@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, ExternalLink, ImagePlus, Pencil, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
 import { mainNavigation } from "@/config/navigation";
 import { useContentReady, useSiteSettings } from "@/hooks/use-site-content";
-import { whatsappUrl, type SiteSettings } from "@/lib/site-content";
+import { whatsappUrl, type PageImageKey, type SiteSettings } from "@/lib/site-content";
 import { maskPhone, onlyDigits } from "@/lib/utils";
 import type { CompanyStat } from "@/types";
 import { AdminPageHeader, DemoNote, Panel } from "./ui";
@@ -12,6 +12,7 @@ import { Field, inputClass } from "./form-fields";
 import { isBackendEnabled } from "@/lib/backend/client";
 import { DEFAULT_HERO_IMAGE, DEFAULT_HERO_IMAGE_ALT } from "@/data/hero-image";
 import { resizeImage } from "./resize-image";
+import { PAGE_IMAGE_DEFAULTS } from "@/components/sections/topic-photo";
 
 function maskCnpj(value: string) {
   return onlyDigits(value)
@@ -88,6 +89,9 @@ function ContentForm({
     const cleaned: SiteSettings = {
       ...draft,
       heroImageAlt: draft.heroImage ? draft.heroImageAlt.trim() : "",
+      pageImages: Object.fromEntries(
+        Object.entries(draft.pageImages).filter(([, entry]) => entry.image).map(([key, entry]) => [key, { ...entry, alt: entry.alt.trim() }]),
+      ),
       businessHours: draft.businessHours.filter((item) => item.label.trim() || item.value.trim()),
       stats: draft.stats.filter((stat) => stat.label.trim()),
     };
@@ -104,6 +108,19 @@ function ContentForm({
     try {
       const heroImage = await resizeImage(file, 1600, 0.82);
       update({ heroImage });
+      setPhotoError(null);
+    } catch {
+      setPhotoError("Não foi possível ler esta imagem. Use um arquivo JPG, PNG ou WebP.");
+    }
+  }
+
+  async function onPagePhoto(key: PageImageKey, event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const image = await resizeImage(file, 1600, 0.82);
+      update({ pageImages: { ...draft.pageImages, [key]: { image, alt: draft.pageImages[key]?.alt ?? "" } } });
       setPhotoError(null);
     } catch {
       setPhotoError("Não foi possível ler esta imagem. Use um arquivo JPG, PNG ou WebP.");
@@ -219,6 +236,60 @@ function ContentForm({
               </Field>
             )}
           </div>
+        </div>
+      </Panel>
+
+      <Panel
+        title="Fotos das páginas"
+        description="Foto de apoio no topo de cada página interna, sempre do assunto da página. Troque por fotos da empresa quando quiser; removendo, volta a foto padrão."
+      >
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          {(Object.keys(PAGE_IMAGE_DEFAULTS) as PageImageKey[]).map((key) => {
+            const fallback = PAGE_IMAGE_DEFAULTS[key];
+            const current = draft.pageImages[key];
+            return (
+              <div key={key} className="space-y-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={current?.image || fallback.image}
+                  alt={current?.alt.trim() || fallback.alt}
+                  className="aspect-[16/10] w-full rounded-xl object-cover ring-1 ring-slate-200"
+                />
+                <p className="text-sm font-semibold text-night-900">{fallback.label}</p>
+                <div className="flex flex-wrap gap-2">
+                  <label className={`${buttonGhost} cursor-pointer`}>
+                    <ImagePlus className="size-4" aria-hidden="true" /> {current ? "Trocar foto" : "Enviar foto"}
+                    <input type="file" accept="image/*" className="sr-only" onChange={(event) => onPagePhoto(key, event)} />
+                  </label>
+                  {current && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = { ...draft.pageImages };
+                        delete next[key];
+                        update({ pageImages: next });
+                      }}
+                      className={buttonGhost}
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" /> Remover
+                    </button>
+                  )}
+                </div>
+                {current && (
+                  <Field label="Descrição da foto">
+                    <input
+                      className={inputClass}
+                      value={current.alt}
+                      onChange={(event) =>
+                        update({ pageImages: { ...draft.pageImages, [key]: { ...current, alt: event.target.value } } })
+                      }
+                      placeholder={fallback.alt}
+                    />
+                  </Field>
+                )}
+              </div>
+            );
+          })}
         </div>
       </Panel>
 

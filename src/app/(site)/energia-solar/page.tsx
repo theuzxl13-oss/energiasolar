@@ -10,7 +10,7 @@ import { SolarSimulatorSection } from "@/components/sections/simulators-section"
 import { FaqSection } from "@/components/sections/faq-section";
 import { CtaBanner } from "@/components/sections/cta-banner";
 import { ServiceJsonLd } from "@/components/seo/json-ld";
-import { Constellation } from "@/components/illustrations/constellation";
+import { TopicPhoto } from "@/components/sections/topic-photo";
 
 const DESCRIPTION =
   "Projetos de energia solar fotovoltaica para residências, comércios, indústrias e propriedades rurais: dimensionamento, instalação de painéis solares, homologação e monitoramento.";
@@ -57,7 +57,7 @@ export default function EnergiaSolarPage() {
         title="Gere sua própria energia."
         description="Projetos de energia solar sob medida para residências, comércios, indústrias e propriedades rurais — do estudo de viabilidade ao monitoramento."
         breadcrumb={[{ name: "Energia Solar", path: "/energia-solar" }]}
-        aside={<Constellation shape="sun" density={1300} label="Constelação de partículas em forma de sol" />}
+        aside={<TopicPhoto topic="energiaSolar" />}
         actions={
           <>
             <ButtonLink href="#simulador-solar" size="lg">

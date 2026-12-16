@@ -2,14 +2,14 @@ import { eletropostoApplications, eletropostoServices } from "@/data/solutions";
 import { Container, Eyebrow, Section } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/reveal";
-import { Constellation } from "@/components/illustrations/constellation";
+import { TopicPhoto } from "@/components/sections/topic-photo";
 
 export function EletropostoHighlight() {
   return (
     <Section id="eletropostos">
       <Container className="grid items-center gap-16 lg:grid-cols-12 lg:gap-12">
-        <div className="relative order-2 aspect-square w-full lg:order-1 lg:col-span-6">
-          <Constellation shape="plug" density={1100} ambient={60} label="Constelação de partículas em forma de conector de recarga veicular" />
+        <div className="relative order-2 aspect-[4/3] w-full overflow-hidden rounded-[2rem] ring-1 ring-white/10 lg:order-1 lg:col-span-6 lg:aspect-square">
+          <TopicPhoto topic="eletropostos" framed />
         </div>
 
         <div className="order-1 lg:order-2 lg:col-span-6">

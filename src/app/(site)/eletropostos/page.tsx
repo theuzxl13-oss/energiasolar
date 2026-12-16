@@ -10,7 +10,7 @@ import { ProcessTimeline } from "@/components/sections/process-timeline";
 import { FaqSection } from "@/components/sections/faq-section";
 import { CtaBanner } from "@/components/sections/cta-banner";
 import { ServiceJsonLd } from "@/components/seo/json-ld";
-import { Constellation } from "@/components/illustrations/constellation";
+import { TopicPhoto } from "@/components/sections/topic-photo";
 
 const DESCRIPTION =
   "Implantação de eletropostos e estações de recarga para veículos elétricos: estudo técnico, projeto elétrico, infraestrutura, instalação, configuração, operação e manutenção.";
@@ -30,7 +30,7 @@ export default function EletropostosPage() {
         title="Transforme seu estabelecimento em um ponto de recarga."
         description="Planejamos e implantamos eletropostos completos — com carregadores AC e DC, plataforma de gestão e cobrança — para atrair clientes e criar novas receitas."
         breadcrumb={[{ name: "Eletropostos", path: "/eletropostos" }]}
-        aside={<Constellation shape="bolt" density={1300} label="Constelação de partículas em forma de raio" />}
+        aside={<TopicPhoto topic="eletropostos" />}
         actions={
           <>
             <ButtonLink href="/orcamento?servico=eletroposto" size="lg">

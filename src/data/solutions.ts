@@ -1,5 +1,6 @@
 import type { FeatureItem, IconName } from "@/types";
-import { CHARGER_IMAGE, SOLAR_PLANT_IMAGE } from "./solution-images";
+import { SOLAR_PLANT_IMAGE } from "./solution-images";
+import { ELETROPOSTO_IMAGE, WALLBOX_INSTALL_IMAGE } from "./topic-images";
 
 export interface Solution {
   id: string;
@@ -48,8 +49,8 @@ export const solutions: Solution[] = [
     href: "/carregadores",
     cta: { label: "Solicitar projeto de carregador", href: "/orcamento?servico=carregador" },
     icon: "plug",
-    image: CHARGER_IMAGE,
-    imageAlt: "Técnico de capacete e luvas instalando equipamento de recarga na parede com furadeira",
+    image: WALLBOX_INSTALL_IMAGE,
+    imageAlt: "Técnico de uniforme instalando um carregador wallbox na parede da garagem, com o carro elétrico ao lado",
     tags: [
       { label: "Residencial", icon: "home" },
       { label: "Empresarial", icon: "briefcase" },
@@ -68,6 +69,8 @@ export const solutions: Solution[] = [
     href: "/eletropostos",
     cta: { label: "Quero instalar um eletroposto", href: "/orcamento?servico=eletroposto" },
     icon: "zap",
+    image: ELETROPOSTO_IMAGE,
+    imageAlt: "Eletroposto com dois carregadores rápidos e carros elétricos recarregando em vagas sinalizadas",
     tags: [
       { label: "Postos", icon: "fuel" },
       { label: "Rodovias", icon: "highway" },
